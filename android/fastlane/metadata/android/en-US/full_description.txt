@@ -1,0 +1,11 @@
+Nabız pairs your Android phone with the Nabız menu bar app on your Mac. No accounts, no analytics, end-to-end encrypted.
+
+- Live status of both devices: battery, memory, storage, network, temperature. The Mac shows as a live notification card.
+- Aktar: send files in original quality, byte for byte, over Wi-Fi or from anywhere through an encrypted relay room. Works with LocalSend and Quick Share.
+- Shared clipboard, open a link on the other device, send screenshots, find my phone.
+- Camera, document scan and remote control of the phone from the Mac.
+- Calls, notifications, contacts and SMS on the Mac. All sharing switches are off by default.
+- Claude, Codex and Cursor usage limits on your phone.
+- Lock or wake the Mac, home screen widget, charge limit alerts.
+
+The interface is in Turkish. Source code: https://github.com/serdarabdulkadir/nabiz (MIT).

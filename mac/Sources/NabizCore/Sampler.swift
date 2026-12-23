@@ -6,6 +6,9 @@ public actor Sampler {
     private var lastNet: (rx: UInt64, tx: UInt64)?
     private var lastTime: Date?
     private let counts = CPUSampler.coreCounts()
+    private var lastSensor: (at: Date, stats: SensorStats?)?
+    /// Sensor okumasi pahali: ozet en cok 10 sn'de bir yenilenir.
+    private static let sensorInterval: TimeInterval = 10
 
     public init() {}
 
@@ -36,6 +39,13 @@ public actor Sampler {
         snap.battery = BatterySampler.read()
         snap.gpu = GPUSampler.read()
         snap.uptime = SystemInfo.uptimeSeconds()
+        if let c = lastSensor, now.timeIntervalSince(c.at) < Self.sensorInterval {
+            snap.sensor = c.stats
+        } else {
+            let st = SensorSampler.read().stats
+            lastSensor = (now, st)
+            snap.sensor = st
+        }
         return snap
     }
 }

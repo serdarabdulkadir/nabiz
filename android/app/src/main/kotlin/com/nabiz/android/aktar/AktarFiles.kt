@@ -3,6 +3,7 @@ package com.nabiz.android.aktar
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import com.nabiz.android.peer.AktarFile
 
@@ -21,12 +22,20 @@ object AktarFiles {
                     c.getColumnIndex(OpenableColumns.SIZE).takeIf { it >= 0 }?.let { if (!c.isNull(it)) size = c.getLong(it) }
                     // SAF belgeleri: last_modified (ms); MediaStore: date_modified (sn).
                     c.getColumnIndex("last_modified").takeIf { it >= 0 }?.let { if (!c.isNull(it)) mod = c.getLong(it) / 1000 }
-                    if (mod == null) c.getColumnIndex("date_modified").takeIf { it >= 0 }?.let { if (!c.isNull(it)) mod = c.getLong(it) }
+                    // Galeri / MediaStore: once cekim tarihi (datetaken, ms), sonra date_modified (sn; bazi saglayicilar ms verir).
+                    if (mod == null) {
+                        val taken = c.getColumnIndex(MediaStore.MediaColumns.DATE_TAKEN).takeIf { it >= 0 && !c.isNull(it) }?.let { c.getLong(it) }
+                        val modified = c.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED).takeIf { it >= 0 && !c.isNull(it) }?.let { c.getLong(it) }
+                        mod = AktarTime.pick(taken, modified)
+                    }
                 }
             }
         } catch (_: Exception) { }
-        return Meta(name, size, mod)
+        return Meta(name, size, mod?.let { AktarTime.toEpochSec(it) })
     }
+
+    /** Gorunen ad (MediaStore DISPLAY_NAME / OpenableColumns); okunamazsa null. */
+    fun displayName(ctx: Context, u: Uri): String? = query(ctx.contentResolver, u).name
 
     /** Boyutu bulunamayan dosya null (gonderilemez). */
     fun describe(ctx: Context, u: Uri, fid: Int): AktarFile? {
@@ -47,4 +56,13 @@ object AktarFiles {
         val r = ctx.contentResolver
         query(r, u).size?.takeIf { it >= 0 } ?: 0L
     }
+}
+
+/** Zaman damgasi saniyeye: 1e11'den buyukse milisaniyedir (ornegin HyperOS Galeri date_modified). */
+object AktarTime {
+    fun toEpochSec(v: Long): Long = if (v > 100_000_000_000L) v / 1000 else v
+
+    /** Cekim tarihi (DATE_TAKEN, ms) varsa o, yoksa date_modified; 0 / negatif "yok" sayilir. Sonuc saniye. */
+    fun pick(takenMs: Long?, modified: Long?): Long? =
+        (takenMs?.takeIf { it > 0 } ?: modified?.takeIf { it > 0 })?.let { toEpochSec(it) }
 }

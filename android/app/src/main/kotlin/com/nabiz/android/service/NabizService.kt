@@ -1,5 +1,6 @@
 package com.nabiz.android.service
 
+import com.nabiz.android.dil.t
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -41,6 +42,7 @@ class NabizService : Service() {
     private var multicast: WifiManager.MulticastLock? = null
     private var screenReceiver: BroadcastReceiver? = null
     private lateinit var engine: AlertEngine
+    private var baloncuk: com.nabiz.android.aktar.BaloncukHost? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -61,6 +63,8 @@ class NabizService : Service() {
         val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         multicast = wifi.createMulticastLock("nabiz-mdns").apply { setReferenceCounted(false); acquire() }
 
+        app.localSend.start()
+
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         client.requestSub(if (pm.isInteractive) SUB_ON else SUB_OFF)
         screenReceiver = object : BroadcastReceiver() {
@@ -75,8 +79,11 @@ class NabizService : Service() {
             )
         }
         app.phone.start(scope)
+        app.kolay.start(scope)
+        app.dalga3.start(scope)
         client.start(scope)
         app.aktar.start()
+        baloncuk = com.nabiz.android.aktar.BaloncukHost(app, scope).also { it.start() }
         // Direct Share: eslesmis Mac Paylas sayfasinda kisi gibi gorunur.
         scope.launch {
             app.store.pinned.collect { p ->
@@ -87,7 +94,7 @@ class NabizService : Service() {
 
         // Mac karti: degisim yoksa guncelleme yok, en cok saniyede bir.
         scope.launch {
-            combine(client.state, (application as NabizApp).notif.style) { st, style -> MacCardModel.from(st, style) }.distinctUntilChanged().conflate().collect { m ->
+            combine(client.state, (application as NabizApp).notif.style, (application as NabizApp).dilSurum) { st, style, _ -> MacCardModel.from(st, style) }.distinctUntilChanged().conflate().collect { m ->
                 try {
                     NotificationManagerCompat.from(this@NabizService).notify(MacCardNotification.ID, MacCardNotification.build(this@NabizService, m))
                 } catch (_: SecurityException) { }
@@ -96,6 +103,19 @@ class NabizService : Service() {
                 } catch (_: Exception) { }
                 delay(1000)
             }
+        }
+        // Bolum 23.5: ana ekran widget'i, en cok dakikada bir (son durum bekletilip yazilir).
+        scope.launch {
+            val kisit = com.nabiz.android.widget.WidgetKisitlayici()
+            combine(client.state.map { com.nabiz.android.widget.WidgetVeri.from(it) }.distinctUntilChanged(), (application as NabizApp).dilSurum) { v, _ -> v }.collectLatest { v ->
+                delay(kisit.bekleme(System.currentTimeMillis()))
+                kisit.yenilendi(System.currentTimeMillis())
+                com.nabiz.android.widget.NabizWidget.yenile(this@NabizService, v)
+            }
+        }
+        // Bolum 23.1: Mac bildirimleri ayri kanalda.
+        scope.launch {
+            client.dalga3b.collect { (_, m) -> if (m is com.nabiz.android.peer.MacNotif) com.nabiz.android.notif.MacBildirimleri.goster(this@NabizService, m) }
         }
         // Telefonun kendi stats'i, Mac'in istedigi aralikla.
         scope.launch(Dispatchers.Default) {
@@ -129,8 +149,8 @@ class NabizService : Service() {
         }
         scope.launch {
             client.results.collect { r ->
-                val ad = when (r.eylem) { "yenile" -> "Yenile"; "kilitle" -> "Kilitle"; "uyut" -> "Uyut"; "uyandir" -> "Uyandır"; else -> r.eylem }
-                val sonuc = when (r.sonuc) { "tamam" -> "tamam"; "kapali" -> "Mac'te kapalı"; else -> "hata" }
+                val ad = when (r.eylem) { "yenile" -> t("Yenile"); "kilitle" -> t("Kilitle"); "uyut" -> t("Uyut"); "uyandir" -> t("Uyandır"); else -> r.eylem }
+                val sonuc = when (r.sonuc) { "tamam" -> t("tamam"); "kapali" -> t("Mac'te kapalı"); else -> t("hata") }
                 Toast.makeText(applicationContext, "$ad: $sonuc", Toast.LENGTH_SHORT).show()
             }
         }
@@ -148,7 +168,7 @@ class NabizService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == MacCardNotification.ACTION_CMD) {
-            intent.getStringExtra(MacCardNotification.EXTRA_EYLEM)?.let { client.sendCmd(it) }
+            intent.getStringExtra(MacCardNotification.EXTRA_EYLEM)?.let { eylem -> client.birincil?.let { client.sendCmd(it, eylem) } }
         }
         return START_STICKY
     }
@@ -156,6 +176,8 @@ class NabizService : Service() {
     override fun onDestroy() {
         screenReceiver?.let { unregisterReceiver(it) }
         multicast?.let { if (it.isHeld) it.release() }
+        baloncuk?.stop()
+        (application as NabizApp).localSend.stop()
         (application as NabizApp).phone.stop()
         client.stop()
         scope.cancel()

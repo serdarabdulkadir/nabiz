@@ -3,13 +3,14 @@ import PackageDescription
 
 let package = Package(
     name: "Nabiz",
-    platforms: [.macOS(.v15)],
+    platforms: [.macOS(.v14)],
     products: [
         .library(name: "NabizCore", targets: ["NabizCore"]),
         .executable(name: "Nabiz", targets: ["Nabiz"]),
     ],
     targets: [
-        .target(name: "NabizCore"),
+        // QuickShare/proto: kaynak .proto dosyalari (Apache-2.0, yalniz basvuru; kod elle yazilmis kodlayicidir).
+        .target(name: "NabizCore", exclude: ["QuickShare/proto"]),
         .executableTarget(
             name: "Nabiz",
             dependencies: ["NabizCore"],

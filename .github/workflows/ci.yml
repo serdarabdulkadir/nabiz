@@ -19,7 +19,7 @@ jobs:
         run: swift test
 
   android:
-    name: Android (Kotlin)
+    name: Android (Kotlin, tam + play)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,10 +28,39 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build and unit tests
+      # keystore.properties CI'da yok: release derlemesi debug anahtariyla imzalanir (yalniz derleme kontrolu).
+      - name: Unit tests and release builds
         working-directory: android
-        run: ./gradlew assembleDebug testDebugUnitTest --no-daemon
+        run: ./gradlew testTamDebugUnitTest testPlayDebugUnitTest assembleTamRelease assemblePlayRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: nabiz-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: nabiz-android-apk
+          path: |
+            android/app/build/outputs/apk/tam/release/*.apk
+            android/app/build/outputs/apk/play/release/*.apk
+
+  web:
+    name: Web (bulut oda)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test
+        working-directory: web
+        run: node --test test/*.test.js
+
+  desktop:
+    name: Desktop (Compose)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test
+        working-directory: desktop
+        run: ./gradlew test --no-daemon

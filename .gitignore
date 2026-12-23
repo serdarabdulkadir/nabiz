@@ -25,3 +25,24 @@ android/app/build/
 
 android/keystore.properties
 *.jks
+
+# Kok dist/ dagitim dosyalari (Homebrew, F-Droid) repoda kalir
+!/dist/
+# ...ama dist/ icindeki ikili dosyalar (zip/apk/aab/sha) repoya girmez
+/dist/*.zip
+/dist/*.apk
+/dist/*.aab
+/dist/*.dmg
+/dist/*.sha256
+/dist/**/*.zip
+/dist/**/*.apk
+/dist/**/*.aab
+/dist/**/*.sha256
+
+# Gecici derleme / tasarim araci ciktilari
+.build-tmp/
+.impeccable/
+mac/.build-tmp/
+
+# Acil uzak masaustu (repo disi)
+acil-uzak/

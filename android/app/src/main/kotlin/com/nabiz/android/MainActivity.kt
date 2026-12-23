@@ -21,6 +21,18 @@ import com.nabiz.android.ui.theme.NabizTheme
 class MainActivity : ComponentActivity() {
     private var requestedTab by mutableIntStateOf(-1)
 
+    override fun onStart() {
+        super.onStart()
+        (application as NabizApp).kolay.onPlanda(true)
+        (application as NabizApp).planda.value = true
+    }
+
+    override fun onStop() {
+        (application as NabizApp).kolay.onPlanda(false)
+        (application as NabizApp).planda.value = false
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -39,8 +51,15 @@ class MainActivity : ComponentActivity() {
                 NabizService.start(this@MainActivity)
             }
             LaunchedEffect(Unit) {
+                // Toplu istem yok: yalniz verilmemis olanlar, yalniz bir kez (sonra ilgili ozellik acilirken kendi istemini gosterir).
                 if (Build.VERSION.SDK_INT >= 33) {
-                    launcher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.NEARBY_WIFI_DEVICES))
+                    val prefs = getSharedPreferences("izinler", MODE_PRIVATE)
+                    val eksik = arrayOf(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.NEARBY_WIFI_DEVICES)
+                        .filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+                    if (eksik.isNotEmpty() && !prefs.getBoolean("ilkIstem", false)) {
+                        prefs.edit().putBoolean("ilkIstem", true).apply()
+                        launcher.launch(eksik.toTypedArray())
+                    }
                 }
             }
             NabizTheme { NabizRoot(requestedTab = requestedTab, onTabHandled = { requestedTab = -1 }) }

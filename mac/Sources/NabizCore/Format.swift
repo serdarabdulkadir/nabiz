@@ -1,12 +1,10 @@
-// Metin bicimleri. Ondalik ayraci Turkce virgul; nil -> "--".
+// Metin bicimleri. Ondalik ayraci ve yuzde yazimi arayuz diline gore (Dil); nil -> "--".
 import Foundation
 
 public enum Format {
     public static let missing = "--"
-    private static let tr = Locale(identifier: "tr_TR")
-
     private static func decimal(_ v: Double, digits: Int) -> String {
-        String(format: "%.\(digits)f", locale: tr, v)
+        String(format: "%.\(digits)f", locale: Dil.locale, v)
     }
 
     /// 1536 -> "1,5 KB". base: 1024 (bellek) ya da 1000 (disk, Finder gibi).
@@ -27,7 +25,8 @@ public enum Format {
 
     public static func percent(_ value: Int?) -> String {
         guard let value else { return missing }
-        return "\(value)%"
+        // Tablo yokken (testler) eski yazim "45%"; paketli Turkce arayuzde "%45".
+        return Dil.tabloVar && !Dil.ingilizce ? "%\(value)" : "\(value)%"
     }
 
     public static func percent(fraction: Double?) -> String {
@@ -39,9 +38,9 @@ public enum Format {
     public static func duration(seconds: Int?) -> String {
         guard let s = seconds, s >= 0 else { return missing }
         let d = s / 86400, h = (s % 86400) / 3600, m = (s % 3600) / 60
-        if d > 0 { return "\(d) g \(h) sa" }
-        if h > 0 { return "\(h) sa \(m) dk" }
-        return "\(m) dk"
+        if d > 0 { return String(localized: "\(d) g \(h) sa") }
+        if h > 0 { return String(localized: "\(h) sa \(m) dk") }
+        return String(localized: "\(m) dk")
     }
 
     public static func minutes(_ m: Int?) -> String {

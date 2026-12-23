@@ -11,6 +11,8 @@ struct BarPrefs: DynamicProperty {
     @AppStorage(BarModule.battery.key) private var battery = false
     @AppStorage(BarModule.network.key) private var network = false
     @AppStorage(BarModule.gpu.key) private var gpu = false
+    @AppStorage(BarModule.temperature.key) private var temperature = false
+    @AppStorage(BarModule.power.key) private var power = false
     @AppStorage(BarModule.phone.key) private var phone = false
     @AppStorage(BarModule.ai.key) private var ai = true
     @AppStorage(MenuBarKey.aiStyle) var aiStyle: AIBarStyle = .column
@@ -26,6 +28,8 @@ struct BarPrefs: DynamicProperty {
         case .battery: battery
         case .network: network
         case .gpu: gpu
+        case .temperature: temperature
+        case .power: power
         case .phone: phone
         case .ai: ai
         }
@@ -96,12 +100,12 @@ struct BarState {
             case .disk:
                 let f = s?.disk.map { frac($0.used, $0.total) }
                 let c = red && (f ?? 0) >= 0.9
-                out.append(BarItem(module: m, label: "DİSK", letter: "D", fraction: f,
+                out.append(BarItem(module: m, label: String(localized: "DİSK"), letter: "D", fraction: f,
                                    value: Format.percent(fraction: f), critical: c, excess: c ? (f ?? 0) / 0.9 : 0))
             case .battery:
                 guard let b = s?.battery else { continue }   // masaustunde pil yok
                 let c = red && b.level <= 20 && !b.charging
-                out.append(BarItem(module: m, label: "PİL", letter: "P", fraction: Double(b.level) / 100,
+                out.append(BarItem(module: m, label: String(localized: "PİL"), letter: String(localized: "P"), fraction: Double(b.level) / 100,
                                    value: Format.percent(b.level), critical: c, excess: c ? 20 / Double(max(b.level, 1)) : 0))
             case .network:
                 let d = s?.net?.down, u = s?.net?.up
@@ -113,11 +117,21 @@ struct BarState {
                     text = (down ? "↓" : "↑") + Format.bytes(v)
                     f = min(1, log10(1 + Double(v)) / 8)   // 0..100 MB/s, logaritmik (yalniz dolgu)
                 }
-                out.append(BarItem(module: m, label: "AĞ", letter: "A", fraction: f, value: text, critical: false, excess: 0))
+                out.append(BarItem(module: m, label: String(localized: "AĞ"), letter: String(localized: "A"), fraction: f, value: text, critical: false, excess: 0))
             case .gpu:
                 let v = s?.gpu
                 out.append(BarItem(module: m, label: "GPU", letter: "G", fraction: v.map { Double($0) / 100 },
                                    value: Format.percent(v), critical: false, excess: 0))
+            case .temperature:
+                let v = s?.sensor?.sicaklik
+                let c = red && (v ?? 0) >= AlertEngine.macKritik
+                out.append(BarItem(module: m, label: String(localized: "SIC"), letter: String(localized: "S"), fraction: v.map { min(1, max(0, $0 / 110)) },
+                                   value: v.map { "\(Int($0.rounded()))°" } ?? Format.missing, critical: c,
+                                   excess: c ? (v ?? 0) / AlertEngine.macKritik : 0))
+            case .power:
+                let v = s?.sensor?.gucW
+                out.append(BarItem(module: m, label: String(localized: "GÜÇ"), letter: "W", fraction: v.map { min(1, $0 / 100) },
+                                   value: v.map { "\(Int($0.rounded()))W" } ?? Format.missing, critical: false, excess: 0))
             case .ai:
                 // Yalnız "sütun" stilinde; diğer stiller simge olarak sona çizilir (make). Veri yoksa görünmez.
                 guard prefs.aiStyle == .column, let v = AIStore.shared.barPercent else { continue }
@@ -127,7 +141,7 @@ struct BarState {
             case .phone:
                 guard let b = phone?.battery else { continue }
                 let c = red && b.level <= 20 && !b.charging
-                out.append(BarItem(module: m, label: "TEL", letter: "T", fraction: Double(b.level) / 100,
+                out.append(BarItem(module: m, label: String(localized: "TEL"), letter: String(localized: "T"), fraction: Double(b.level) / 100,
                                    value: Format.percent(b.level), critical: c, excess: c ? 20 / Double(max(b.level, 1)) : 0))
             }
         }
@@ -154,7 +168,7 @@ struct MenuBarArt: View {
     @ViewBuilder
     private var content: some View {
         if state.items.isEmpty {
-            Image(systemName: "waveform.path.ecg").font(.system(size: 13, weight: .medium)).foregroundStyle(ink)
+            NabizMark().fill(ink).frame(width: 16, height: 16)
         } else {
             switch state.style {
             case .metin: metin
@@ -273,7 +287,7 @@ struct MenuBarArt: View {
         let pick = state.items.filter(\.critical).max { $0.excess < $1.excess }
             ?? state.items.first { $0.module == .cpu } ?? state.items[0]
         return HStack(spacing: 3) {
-            Image(systemName: "waveform.path.ecg").font(.system(size: 13, weight: .medium))
+            NabizMark().fill(color(pick)).frame(width: 15, height: 15)
             if state.showPercent {
                 HStack(spacing: 2) {
                     if pick.module != .cpu { tag(pick, size: 10) }
@@ -334,4 +348,46 @@ struct LiveBarArt: View {
                                history: MonitorModel.shared.cpuHistory.values)
         MenuBarArt(state: st, ink: .white, alert: .red)
     }
+}
+
+// MARK: Nabiz isareti (menu cubugu sablonu)
+
+/// assets/logo/icon-v2-menubar.svg: uc esmerkezli yay (300°, 225°, 150°), saat 12'de duz baslangic,
+/// yuvarlak bitis. 632 birimlik izgara (196...828), kalinlik 64. Tek renk; sablon olarak cizilir.
+struct NabizMark: Shape {
+    func path(in rect: CGRect) -> Path {
+        let side = min(rect.width, rect.height)
+        let k = side / 632
+        let origin = CGPoint(x: rect.midX - side / 2, y: rect.midY - side / 2)
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: origin.x + (x - 196) * k, y: origin.y + (y - 196) * k) }
+        let c = pt(512, 512)
+        var out = Path()
+        for (r, sweep) in [(CGFloat(284), 300.0), (180, 225), (76, 150)] {
+            var arc = Path()
+            let steps = 72
+            for i in 0...steps {
+                // SVG'de saat yonu (y asagi): -90° (tepe) noktasindan baslar.
+                let a = (-90 + sweep * Double(i) / Double(steps)) * .pi / 180
+                let p = CGPoint(x: c.x + r * k * CGFloat(cos(a)), y: c.y + r * k * CGFloat(sin(a)))
+                if i == 0 { arc.move(to: p) } else { arc.addLine(to: p) }
+            }
+            out.addPath(arc.strokedPath(StrokeStyle(lineWidth: 64 * k, lineCap: .butt, lineJoin: .round)))
+            let ea = (-90 + sweep) * .pi / 180
+            let e = CGPoint(x: c.x + r * k * CGFloat(cos(ea)), y: c.y + r * k * CGFloat(sin(ea)))
+            out.addEllipse(in: CGRect(x: e.x - 32 * k, y: e.y - 32 * k, width: 64 * k, height: 64 * k))
+        }
+        return out
+    }
+
+    /// 18 pt sablon NSImage (isTemplate = true): menu cubugu rengi sistemden gelir.
+    @MainActor static let templateImage: NSImage = {
+        let size: CGFloat = 18
+        let renderer = ImageRenderer(content: NabizMark().fill(Color.black).frame(width: size, height: size))
+        renderer.scale = 2
+        let image = renderer.nsImage ?? NSImage(size: NSSize(width: size, height: size))
+        image.size = NSSize(width: size, height: size)
+        image.isTemplate = true
+        image.accessibilityDescription = "Nabız"
+        return image
+    }()
 }

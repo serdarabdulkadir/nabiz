@@ -10,6 +10,10 @@ data class BatteryStats(
     val minutes: Int? = null, val temp: Double? = null,
 )
 data class NetStats(val up: Long, val down: Long)
+/** Yalniz Mac yazar (bolum 7 `sensor`): en yuksek sicaklik C, fan devirleri, sistem gucu W. */
+data class SensorStats(val sicaklik: Double? = null, val fanRpm: List<Int> = emptyList(), val gucW: Double? = null) {
+    val isEmpty: Boolean get() = sicaklik == null && fanRpm.isEmpty() && gucW == null
+}
 
 /** Olcum ani. `ts` zorunlu, digerleri okunamazsa null (JSON'a yazilmaz). Android cpu yazmaz, gpu Mac'e ozel. */
 data class Snapshot(
@@ -22,6 +26,7 @@ data class Snapshot(
     val gpu: Int? = null,
     val uptime: Long? = null,
     val thermal: String? = null,
+    val sensor: SensorStats? = null,
 )
 
 // docs/protokol.md bolum 10: telefon (arama, kisi, bildirim) mesaj yukleri.
@@ -55,6 +60,8 @@ sealed class PeerMessage {
     data class Hello(
         val ad: String, val surum: String, val protokol: Int, val cihazId: String, val platform: String,
         val model: String? = null, override val id: Long? = null,
+        /** Bolum 26.4: yazilim yetenekleri; null = alan yok (yazilmaz). */
+        val ozellikler: List<String>? = null,
     ) : PeerMessage()
     data class Ping(override val id: Long? = null) : PeerMessage()
     data class Pong(override val id: Long? = null) : PeerMessage()
@@ -104,17 +111,47 @@ sealed class PeerMessage {
 
     // --- Bolum 13: Aktar (kontrol kanali) ---
     data class AktarTeklif(
-        val aid: String, val dosyalar: List<AktarFile>, val toplam: Long, val port: Int? = null, override val id: Long? = null,
+        val aid: String, val dosyalar: List<AktarFile>, val toplam: Long, val port: Int? = null,
+        /** Bolum 18.3: `"ekran"` = otomatik ekran goruntusu (alici ayari aciksa sormadan kabul eder). */
+        val oto: String? = null, override val id: Long? = null,
     ) : PeerMessage()
     /** `neden`: reddedildi / yer_yok / kapali (yalniz kabul:false iken). */
     data class AktarYanit(
         val aid: String, val kabul: Boolean, val neden: String? = null, val port: Int? = null, override val id: Long? = null,
+        /** Bolum 19.2: alicida zaten var, gonderilmeyecek fid'ler (gonderen bunlari basarili sayar). */
+        val atla: List<Int> = emptyList(),
     ) : PeerMessage()
     data class AktarIptal(val aid: String, override val id: Long? = null) : PeerMessage()
     /** `sonuc`: tamam / hata; `hatali`: dogrulanamayan fid'ler. */
     data class AktarBitti(
         val aid: String, val sonuc: String, val hatali: List<Int> = emptyList(), override val id: Long? = null,
     ) : PeerMessage()
+
+    // --- Bolum 18: gunluk kolayliklar ---
+    /** `tur`: metin / resim; `resim` base64 PNG. Icerik gunluge yazilmaz (bolum 18.6). */
+    data class Pano(
+        val tur: String, val metin: String? = null, val resim: String? = null, val ts: Long = 0L, override val id: Long? = null,
+    ) : PeerMessage() {
+        override fun toString() = "Pano(tur=$tur)"
+    }
+    data class LinkAc(val url: String, override val id: Long? = null) : PeerMessage() {
+        override fun toString() = "LinkAc"
+    }
+    /** mac->tel: `sure` sn (varsayilan 30, en cok 120). */
+    data class Bul(val sure: Int? = null, override val id: Long? = null) : PeerMessage()
+    data class BulDur(override val id: Long? = null) : PeerMessage()
+    /**
+     * tel->mac: `uygulama` null = calan yok (bos mesaj), `kapak` base64 JPEG.
+     * mac->tel (18.7): yalniz `caliyor`, `ses` (0-100), `sessiz`.
+     */
+    data class MedyaDurum(
+        val uygulama: String? = null, val baslik: String? = null, val sanatci: String? = null, val caliyor: Boolean = false,
+        val sureMs: Long? = null, val konumMs: Long? = null, val kapak: String? = null,
+        val ses: Int? = null, val sessiz: Boolean? = null, override val id: Long? = null,
+    ) : PeerMessage() {
+        override fun toString() = "MedyaDurum(caliyor=$caliyor)"
+    }
+    data class MedyaKomut(val eylem: String, override val id: Long? = null) : PeerMessage()
 }
 
 object PeerCodec {
@@ -128,7 +165,7 @@ object PeerCodec {
             is PeerMessage.Hello -> {
                 out["t"] = "hello"
                 put("ad", m.ad); put("surum", m.surum); put("protokol", m.protokol)
-                put("cihazId", m.cihazId); put("platform", m.platform); put("model", m.model)
+                put("cihazId", m.cihazId); put("platform", m.platform); put("model", m.model); put("ozellikler", m.ozellikler)
             }
             is PeerMessage.Ping -> out["t"] = "ping"
             is PeerMessage.Pong -> out["t"] = "pong"
@@ -179,17 +216,37 @@ object PeerCodec {
             is PeerMessage.AktarTeklif -> {
                 out["t"] = "aktar.teklif"; out["aid"] = m.aid
                 out["dosyalar"] = m.dosyalar.map { AktarCodec.fileMap(it) }; out["toplam"] = m.toplam
-                put("port", m.port)
+                put("port", m.port); put("oto", m.oto)
             }
             is PeerMessage.AktarYanit -> {
                 out["t"] = "aktar.yanit"; out["aid"] = m.aid; out["kabul"] = m.kabul
                 put("neden", m.neden); put("port", m.port)
+                if (m.atla.isNotEmpty()) out["atla"] = m.atla
             }
             is PeerMessage.AktarIptal -> { out["t"] = "aktar.iptal"; out["aid"] = m.aid }
             is PeerMessage.AktarBitti -> {
                 out["t"] = "aktar.bitti"; out["aid"] = m.aid; out["sonuc"] = m.sonuc
                 if (m.hatali.isNotEmpty()) out["hatali"] = m.hatali
             }
+            is PeerMessage.Pano -> {
+                out["t"] = "pano"; out["tur"] = m.tur; put("metin", m.metin); put("resim", m.resim); out["ts"] = m.ts
+            }
+            is PeerMessage.LinkAc -> { out["t"] = "link.ac"; out["url"] = m.url }
+            is PeerMessage.Bul -> { out["t"] = "bul"; put("sure", m.sure) }
+            is PeerMessage.BulDur -> out["t"] = "bul.dur"
+            is PeerMessage.MedyaDurum -> {
+                out["t"] = "medya.durum"
+                put("uygulama", m.uygulama)
+                if (m.uygulama != null || m.caliyor || m.ses != null || m.sessiz != null) out["caliyor"] = m.caliyor
+                put("baslik", m.baslik); put("sanatci", m.sanatci)
+                put("sureMs", m.sureMs); put("konumMs", m.konumMs); put("kapak", m.kapak)
+                put("ses", m.ses); put("sessiz", m.sessiz)
+            }
+            is PeerMessage.MedyaKomut -> { out["t"] = "medya.komut"; out["eylem"] = m.eylem }
+            is DalgaMessage -> DalgaCodec.write(m, out)
+            is Dalga3Message -> Dalga3Codec.write(m, out)
+            is Dalga3bMessage -> Dalga3bCodec.write(m, out)
+            is EslesMessage -> EslesCodec.write(m, out)
         }
         return out
     }
@@ -201,7 +258,7 @@ object PeerCodec {
         val t = o.str("t")
         val id = o.longOpt("id")
         return when (t) {
-            "hello" -> PeerMessage.Hello(o.str("ad"), o.strOrNumber("surum"), o.int("protokol"), o.str("cihazId"), o.str("platform"), o.strOpt("model"), id)
+            "hello" -> PeerMessage.Hello(o.str("ad"), o.strOrNumber("surum"), o.int("protokol"), o.str("cihazId"), o.str("platform"), o.strOpt("model"), id, o.listOpt("ozellikler")?.filterIsInstance<String>())
             "ping" -> PeerMessage.Ping(id)
             "pong" -> PeerMessage.Pong(id)
             "stats" -> PeerMessage.Stats(SnapshotCodec.fromMap(o.map("snap")), id)
@@ -241,13 +298,25 @@ object PeerCodec {
                 o.listOpt("saglayicilar").orEmpty().map { PhoneCodec.ai(Fields(it as? Map<*, *> ?: throw PeerProtocolException("saglayici nesne degil"))) }, id,
             )
             "ai.sync" -> PeerMessage.AiSync(o.boolOpt("zorla"), id)
-            "aktar.teklif" -> PeerMessage.AktarTeklif(o.str("aid"), AktarCodec.files(o.listOpt("dosyalar")), o.long("toplam"), o.intOpt("port"), id)
-            "aktar.yanit" -> PeerMessage.AktarYanit(o.str("aid"), o.bool("kabul"), o.strOpt("neden"), o.intOpt("port"), id)
+            "aktar.teklif" -> PeerMessage.AktarTeklif(o.str("aid"), AktarCodec.files(o.listOpt("dosyalar")), o.long("toplam"), o.intOpt("port"), o.strOpt("oto"), id)
+            "aktar.yanit" -> PeerMessage.AktarYanit(
+                o.str("aid"), o.bool("kabul"), o.strOpt("neden"), o.intOpt("port"), id,
+                o.listOpt("atla").orEmpty().mapNotNull { (it as? Number)?.toInt() },
+            )
             "aktar.iptal" -> PeerMessage.AktarIptal(o.str("aid"), id)
             "aktar.bitti" -> PeerMessage.AktarBitti(
                 o.str("aid"), o.str("sonuc"), o.listOpt("hatali").orEmpty().mapNotNull { (it as? Number)?.toInt() }, id,
             )
-            else -> PeerMessage.Unknown(t, id)
+            "pano" -> PeerMessage.Pano(o.str("tur"), o.strOpt("metin"), o.strOpt("resim"), o.longOpt("ts") ?: 0L, id)
+            "link.ac" -> PeerMessage.LinkAc(o.str("url"), id)
+            "bul" -> PeerMessage.Bul(o.intOpt("sure"), id)
+            "bul.dur" -> PeerMessage.BulDur(id)
+            "medya.durum" -> PeerMessage.MedyaDurum(
+                o.strOpt("uygulama"), o.strOpt("baslik"), o.strOpt("sanatci"), o.boolOpt("caliyor"),
+                o.longOpt("sureMs"), o.longOpt("konumMs"), o.strOpt("kapak"), o.intOpt("ses"), o.boolOrNull("sessiz"), id,
+            )
+            "medya.komut" -> PeerMessage.MedyaKomut(o.str("eylem"), id)
+            else -> DalgaCodec.decode(t, o, id) ?: Dalga3Codec.decode(t, o, id) ?: Dalga3bCodec.decode(t, o, id) ?: EslesCodec.decode(t, o, id) ?: PeerMessage.Unknown(t, id)
         }
     }
 }
@@ -351,6 +420,13 @@ object SnapshotCodec {
         s.gpu?.let { out["gpu"] = it }
         s.uptime?.let { out["uptime"] = it }
         s.thermal?.let { out["thermal"] = it }
+        s.sensor?.let { x ->
+            val m = HashMap<String, Any?>()
+            x.sicaklik?.let { m["sicaklik"] = it }
+            if (x.fanRpm.isNotEmpty()) m["fanRpm"] = x.fanRpm
+            x.gucW?.let { m["gucW"] = it }
+            out["sensor"] = m
+        }
         return out
     }
 
@@ -367,7 +443,11 @@ object SnapshotCodec {
             BatteryStats(f.int("level"), f.bool("charging"), f.intOpt("health"), f.intOpt("cycles"), f.intOpt("minutes"), f.doubleOpt("temp"))
         }
         val net = o.mapOpt("net")?.let { val f = Fields(it); NetStats(f.long("up"), f.long("down")) }
-        return Snapshot(o.long("ts"), cpu, mem, disk, bat, net, o.intOpt("gpu"), o.longOpt("uptime"), o.strOpt("thermal"))
+        val sensor = o.mapOpt("sensor")?.let {
+            val f = Fields(it)
+            SensorStats(f.doubleOpt("sicaklik"), f.listOpt("fanRpm")?.mapNotNull { n -> (n as? Number)?.toInt() } ?: emptyList(), f.doubleOpt("gucW"))
+        }
+        return Snapshot(o.long("ts"), cpu, mem, disk, bat, net, o.intOpt("gpu"), o.longOpt("uptime"), o.strOpt("thermal"), sensor)
     }
 }
 
@@ -386,6 +466,7 @@ internal class Fields(val m: Map<*, *>) {
     fun doubleOpt(k: String): Double? = (m[k] as? Number)?.toDouble()
     fun bool(k: String): Boolean = m[k] as? Boolean ?: throw PeerProtocolException("eksik alan: $k")
     fun boolOpt(k: String): Boolean = m[k] as? Boolean ?: false
+    fun boolOrNull(k: String): Boolean? = m[k] as? Boolean
     fun map(k: String): Map<*, *> = m[k] as? Map<*, *> ?: throw PeerProtocolException("eksik alan: $k")
     fun mapOpt(k: String): Map<*, *>? = m[k] as? Map<*, *>
     fun listOpt(k: String): List<*>? = m[k] as? List<*>

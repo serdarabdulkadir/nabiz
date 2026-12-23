@@ -1,5 +1,7 @@
 package com.nabiz.android.service
 
+import com.nabiz.android.dil.Ceviri
+import com.nabiz.android.dil.t
 import com.nabiz.android.peer.LinkPhase
 import com.nabiz.android.peer.LinkReason
 import com.nabiz.android.peer.LinkState
@@ -41,23 +43,13 @@ data class MacCardModel(
     companion object {
         const val NORMAL_MAX = 75
         const val WARN_MAX = 90
+        /** Mac sicakligi bu degere ulasinca kart metnine eklenir. */
+        const val HOT_C = 85.0
         private val NONE = Format.NONE
 
-        private val LABELS = mapOf("yenile" to "Yenile", "kilitle" to "Kilitle", "uyut" to "Uyut", "uyandir" to "Uyandır")
-
-        /** Mac'in durumuna gore dugmeler (en cok 3). Kilitliyse Kilitle yok; ekran kapaliysa Uyandir; Uyut yalniz uyanikken. */
-        fun actionsFor(state: LinkState): List<CardAction> {
-            if (state.phase != LinkPhase.READY) return emptyList()
-            val ms = state.macState
-            val keys = when {
-                ms == null -> listOf("yenile", "kilitle", "uyut")
-                ms.uykuyaGidiyor -> emptyList()
-                ms.ekranKapali -> listOf("yenile", "uyandir", "uyut")
-                ms.kilitli -> listOf("yenile", "uyut")
-                else -> listOf("yenile", "kilitle", "uyut")
-            }
-            return keys.map { CardAction(it, LABELS.getValue(it)) }
-        }
+        /** Mac'in durumuna gore dugmeler: tek kural tablosu `MacDugmeKurali` (Mac sekmesiyle ayni). */
+        fun actionsFor(state: LinkState): List<CardAction> =
+            MacDugmeKurali.hesapla(state).eylemler.map { CardAction(it, MacDugmeKurali.etiket(it)) }
 
         /** Cip metni (<=7 karakter): en agir esik asimindaki metrik; hicbiri esik asmiyorsa CPU. */
         fun criticalChip(cpu: Int?, ram: Int?, disk: Int?): String? {
@@ -70,7 +62,7 @@ data class MacCardModel(
         }
 
         fun sleepingText(lastSeenAt: Long, timeFmt: (Long) -> String = Format::clock): String =
-            "Mac uykuda" + if (lastSeenAt > 0) " · son görülme ${timeFmt(lastSeenAt)}" else ""
+            t("Mac uykuda") + if (lastSeenAt > 0) t(" · son görülme %1\$s", timeFmt(lastSeenAt)) else ""
 
         fun from(
             state: LinkState,
@@ -80,14 +72,14 @@ data class MacCardModel(
         ): MacCardModel {
             if (state.phase != LinkPhase.READY) {
                 if (state.reason == LinkReason.SLEEPING) {
-                    return plain(state.macName ?: "Nabız", sleepingText(state.lastSeenAt, timeFmt), "Uykuda")
+                    return plain(state.macName ?: "Nabız", sleepingText(state.lastSeenAt, timeFmt), t("Uykuda"))
                 }
-                val msg = if (state.phase == LinkPhase.AWAIT_SAS) "Eşleşme kodu onayı bekleniyor" else "Mac aranıyor…"
+                val msg = if (state.phase == LinkPhase.AWAIT_SAS) t("Eşleşme kodu onayı bekleniyor") else t("Mac aranıyor…")
                 return plain("Nabız", msg)
             }
             val s = state.macSnap
             val name = state.macName ?: nameFallback
-            val lock = if (state.macState?.kilitli == true) " · Kilitli" else ""
+            val lock = if (state.macState?.kilitli == true) t(" · Kilitli") else ""
             val pil = s?.battery?.level
             val charging = s?.battery?.charging == true
             val cpu = s?.cpu?.total?.coerceIn(0, 100)
@@ -95,8 +87,8 @@ data class MacCardModel(
             val ramV = s?.mem?.let { pctOrNull(it.used, it.total) }
             val diskV = s?.disk?.let { pctOrNull(it.used, it.total) }
             val short = criticalChip(cpu, ramV, diskV)
-            val sub = (if (state.via == com.nabiz.android.peer.LinkVia.REMOTE) "Uzak (Tailscale)" else "Yerel ağ") + (state.rttMs?.let { " · $it ms" } ?: "")
-            val canliTitle = (if (pil != null) "$name · %$pil" else name) + lock
+            val sub = com.nabiz.android.ui.viaLabel(state.via) + (state.rttMs?.let { " · $it ms" } ?: "")
+            val canliTitle = (if (pil != null) "$name · ${Ceviri.yuzde(pil)}" else name) + lock
             return when (style) {
                 NotifStyle.CANLI -> MacCardModel(
                     canliTitle, text(s), null, cpu, 100,
@@ -117,7 +109,7 @@ data class MacCardModel(
                         if (v > 0) segs += Seg(v, tone)
                         if (v < 100) segs += Seg(100 - v, Tone.TRACK)
                     }
-                    val txt = "CPU ${cpu ?: NONE} · RAM ${vals[1].first ?: NONE} · Disk ${vals[2].first ?: NONE}"
+                    val txt = "CPU ${cpu ?: NONE} · RAM ${vals[1].first ?: NONE} · Disk ${vals[2].first ?: NONE}" + hotSuffix(s)
                     MacCardModel(
                         canliTitle, txt, null, 300, 300, segs,
                         vals.mapNotNull { it.first }.maxOrNull(), short, actions, charging, style,
@@ -126,17 +118,17 @@ data class MacCardModel(
                 }
                 NotifStyle.KOMPAKT -> {
                     val ram = s?.mem?.let { pct(it.used, it.total) } ?: NONE
-                    val t = "$name · " + (if (pil != null) "%$pil pil" else "pil $NONE") + lock
-                    MacCardModel(t, "CPU ${cpu?.let { "$it%" } ?: NONE} · RAM $ram", null, null, 100, emptyList(), null, short, actions, charging, style)
+                    val baslik = "$name · " + (if (pil != null) t("%1\$s pil", Ceviri.yuzde(pil)) else t("pil %1\$s", NONE)) + lock
+                    MacCardModel(baslik, "CPU ${cpu?.let { "$it%" } ?: NONE} · RAM $ram" + hotSuffix(s), null, null, 100, emptyList(), null, short, actions, charging, style)
                 }
                 NotifStyle.AYRINTILI -> MacCardModel(
                     canliTitle, text(s), detailLines(s, state), null, 100, emptyList(), null, short, actions, charging, style, emptyList(), sub,
                 )
                 NotifStyle.PIL -> {
                     val b = s?.battery
-                    val title = "$name · " + (b?.let { "%${it.level}" } ?: NONE) + (if (b?.charging == true) " · Şarjda" else "") + lock
+                    val title = "$name · " + (b?.let { Ceviri.yuzde(it.level) } ?: NONE) + (if (b?.charging == true) t(" · Şarjda") else "") + lock
                     val rest = b?.minutes?.let { Format.uptime(it * 60L) } ?: NONE
-                    val txt = if (b == null) "Pil bilgisi $NONE" else if (b.charging) "Şarj oluyor · dolmasına $rest" else "Pilde · kalan $rest"
+                    val txt = if (b == null) t("Pil bilgisi %1\$s", NONE) else if (b.charging) t("Şarj oluyor · dolmasına %1\$s", rest) else t("Pilde · kalan %1\$s", rest)
                     val tone = when {
                         b == null -> Tone.TRACK
                         b.charging -> Tone.GOOD
@@ -153,7 +145,7 @@ data class MacCardModel(
                     }
                     MacCardModel(
                         title, txt, null, lvl, 100, segs,
-                        lvl, lvl?.let { "%$it" }, actions, b?.charging == true, style, emptyList(), sub,
+                        lvl, lvl?.let { Ceviri.yuzde(it) }, actions, b?.charging == true, style, emptyList(), sub,
                     )
                 }
             }
@@ -169,20 +161,25 @@ data class MacCardModel(
             lines += "RAM " + (s?.mem?.let { pct(it.used, it.total) + " · " + Format.bytes(it.used) + " / " + Format.bytes(it.total) } ?: NONE)
             lines += "Disk " + (s?.disk?.let { pct(it.used, it.total) + " · " + Format.bytes(it.used) + " / " + Format.bytes(it.total) } ?: NONE)
             val b = s?.battery
-            lines += "Pil " + (b?.let {
-                "%${it.level} · " + (if (it.charging) "şarj oluyor" else "pilde") + (it.minutes?.let { m -> " · " + Format.uptime(m * 60L) } ?: "")
+            lines += t("Pil") + " " + (b?.let {
+                Ceviri.yuzde(it.level) + " · " + (if (it.charging) t("şarj oluyor") else t("pilde")) + (it.minutes?.let { m -> " · " + Format.uptime(m * 60L) } ?: "")
             } ?: NONE)
-            lines += "Ağ " + (s?.net?.let { "↓ " + Format.rate(it.down) + " ↑ " + Format.rate(it.up) } ?: NONE)
-            lines += "Çalışma süresi " + (s?.uptime?.let { Format.uptime(it) } ?: NONE)
-            lines += "Kilit " + (state.macState?.let { if (it.kilitli) "kilitli" else "açık" } ?: NONE)
+            lines += t("Ağ") + " " + (s?.net?.let { "↓ " + Format.rate(it.down) + " ↑ " + Format.rate(it.up) } ?: NONE)
+            s?.sensor?.sicaklik?.let { lines += t("Sıcaklık") + " " + Format.temp(it) }
+            lines += t("Çalışma süresi") + " " + (s?.uptime?.let { Format.uptime(it) } ?: NONE)
+            lines += t("Kilit") + " " + (state.macState?.let { if (it.kilitli) t("kilitli") else t("açık") } ?: NONE)
             return lines.joinToString("\n")
         }
+
+        /** Sicaklik >= 85 C ise " · 87°C", degilse bos. */
+        fun hotSuffix(s: Snapshot?): String =
+            s?.sensor?.sicaklik?.takeIf { it >= HOT_C }?.let { " · ${Math.round(it)}°C" } ?: ""
 
         fun text(s: Snapshot?): String {
             val cpu = s?.cpu?.total?.let { "$it%" } ?: "--"
             val ram = s?.mem?.let { pct(it.used, it.total) } ?: "--"
             val disk = s?.disk?.let { pct(it.used, it.total) } ?: "--"
-            return "CPU $cpu · RAM $ram · Disk $disk"
+            return "CPU $cpu · RAM $ram · Disk $disk" + hotSuffix(s)
         }
 
         private fun pctOrNull(used: Long, total: Long): Int? =

@@ -1,5 +1,6 @@
 package com.nabiz.android.service
 
+import com.nabiz.android.dil.t
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -22,10 +23,10 @@ object MacCardNotification {
     const val ACTION_CMD = "com.nabiz.android.CMD"
     const val EXTRA_EYLEM = "eylem"
 
-    private const val C_NORMAL = 0xFF7A8190.toInt()
-    private const val C_WARN = 0xFFE0A100.toInt()
-    private const val C_CRIT = 0xFFD70015.toInt()
-    private const val C_GOOD = 0xFF2E9E57.toInt()
+    private const val C_NORMAL = 0xFF3EA26B.toInt() // accent (tasarim sistemi)
+    private const val C_WARN = 0xFFE9A23B.toInt() // warning, iki temada okunur ton
+    private const val C_CRIT = 0xFFE5484D.toInt() // critical
+    private const val C_GOOD = 0xFF4A8FE6.toInt() // success mavisi (simge + metinle)
     private const val C_TRACK = 0x40808080
 
     fun toneColor(t: Tone): Int = when (t) {
@@ -38,10 +39,9 @@ object MacCardNotification {
 
     fun ensureChannel(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL) != null) return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Mac kartı", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Mac'in anlık durumu"
+            NotificationChannel(CHANNEL, t("Mac kartı"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = t("Mac'in anlık durumu")
                 setShowBadge(false)
             },
         )
@@ -58,6 +58,15 @@ object MacCardNotification {
     private fun actionIntent(ctx: Context, eylem: String): PendingIntent = PendingIntent.getService(
         ctx, eylem.hashCode(),
         Intent(ctx, NabizService::class.java).setAction(ACTION_CMD).putExtra(EXTRA_EYLEM, eylem),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /** Bolum 18.1: bagliyken ve "Ortak pano" aciksa kartta "Pano" eylemi (Android en cok 3 eylem gosterir). */
+    private fun panoVar(ctx: Context, m: MacCardModel): Boolean =
+        m.actions.isNotEmpty() && (ctx.applicationContext as com.nabiz.android.NabizApp).kolaySettings.pano.value
+
+    private fun panoIntent(ctx: Context): PendingIntent = PendingIntent.getActivity(
+        ctx, 5, Intent(ctx, com.nabiz.android.kolay.PanoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
@@ -84,7 +93,9 @@ object MacCardNotification {
             .setContentIntent(contentIntent(ctx))
         m.subText?.let { b.setSubText(it) }
         if (m.compatProgress != null) b.setProgress(100, m.compatProgress, false)
-        m.actions.take(3).forEach { b.addAction(actionIcon(it.eylem), it.label, actionIntent(ctx, it.eylem)) }
+        val pano = panoVar(ctx, m)
+        m.actions.take(if (pano) 2 else 3).forEach { b.addAction(actionIcon(it.eylem), it.label, actionIntent(ctx, it.eylem)) }
+        if (pano) b.addAction(R.drawable.ic_act_pano, t("Pano"), panoIntent(ctx))
         return b.build()
     }
 
@@ -112,9 +123,11 @@ object MacCardNotification {
         }
         m.shortCritical?.let { b.setShortCriticalText(it) }
         requestPromoted(b)
-        m.actions.take(3).forEach {
+        val pano = panoVar(ctx, m)
+        m.actions.take(if (pano) 2 else 3).forEach {
             b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, actionIcon(it.eylem)), it.label, actionIntent(ctx, it.eylem)).build())
         }
+        if (pano) b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_act_pano), t("Pano"), panoIntent(ctx)).build())
         return b.build()
     }
 

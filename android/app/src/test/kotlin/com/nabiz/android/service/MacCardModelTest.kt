@@ -19,7 +19,15 @@ class MacCardModelTest {
         assertEquals("MacBook · %88", m.title)
         assertEquals("CPU 23% · RAM 61% · Disk 72%", m.text)
         assertEquals(23, m.progress); assertEquals("CPU 23", m.shortCritical)
-        assertEquals(listOf("yenile", "kilitle", "uyut"), m.actions.map { it.eylem })
+        assertEquals(listOf("kilitle", "uyut"), m.actions.map { it.eylem })
+    }
+
+    @Test fun hotMacTempAppendsToText() {
+        fun m(temp: Double?) = MacCardModel.from(LinkState(phase = LinkPhase.READY, macName = "Mac", macSnap = Snapshot(1, cpu = CpuStats(10), sensor = SensorStats(temp)))).text
+        assertEquals("CPU 10% · RAM -- · Disk -- · 87°C", m(87.4))
+        assertEquals("CPU 10% · RAM -- · Disk -- · 85°C", m(85.0))
+        assertEquals("CPU 10% · RAM -- · Disk --", m(84.9))
+        assertEquals("CPU 10% · RAM -- · Disk --", m(null))
     }
 
     @Test fun missingValuesShowDashes() {
@@ -32,9 +40,9 @@ class MacCardModelTest {
 
     @Test fun actionsFollowMacState() {
         val ac = { ms: PeerMessage.MacState? -> MacCardModel.actionsFor(ready(ms)).map { it.eylem } }
-        assertEquals(listOf("yenile", "uyut"), ac(PeerMessage.MacState(true, false, false)))
-        assertEquals(listOf("yenile", "uyandir", "uyut"), ac(PeerMessage.MacState(false, true, false)))
-        assertEquals(emptyList<String>(), ac(PeerMessage.MacState(false, false, true)))
+        assertEquals(listOf("uyut"), ac(PeerMessage.MacState(true, false, false)))
+        assertEquals(listOf("uyandir"), ac(PeerMessage.MacState(false, true, false)))
+        assertEquals(listOf("uyandir"), ac(PeerMessage.MacState(false, false, true)))
         assertTrue(MacCardModel.from(ready(PeerMessage.MacState(true, false, false))).title.endsWith("Kilitli"))
     }
 
@@ -75,7 +83,7 @@ class MacCardModelTest {
         assertEquals(300, m.progressMax); assertEquals(300, m.segments.sumOf { it.length })
         assertEquals(listOf(100, 200), m.points.map { it.at })
         val c = MacCardModel.from(ready(null))
-        assertEquals(listOf(75, 90), c.points.map { it.at }); assertEquals("Yerel ağ", c.subText)
+        assertEquals(listOf(75, 90), c.points.map { it.at }); assertEquals("Yerel", c.subText)
     }
 
     @Test fun sleepingChip() {

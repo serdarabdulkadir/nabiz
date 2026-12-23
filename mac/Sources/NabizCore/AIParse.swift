@@ -23,27 +23,27 @@ public enum AIParse {
             var model: String?
             var short: String?
             switch key {
-            case "five_hour": label = "5 saat"; window = 18_000
-            case "seven_day": label = "Haftalık"; window = 604_800
+            case "five_hour": label = String(localized: "5 saat"); window = 18_000
+            case "seven_day": label = String(localized: "Haftalık"); window = 604_800
             default:
                 // seven_day_opus, seven_day_sonnet ...: modele özel haftalık
                 model = key.hasPrefix("seven_day_") ? String(key.dropFirst("seven_day_".count)) : key
-                let names = ["opus": "Opus", "sonnet": "Sonnet", "oauth_apps": "Uygulamalar", "routines": "Rutinler",
-                             "cowork": "Cowork", "extra_usage": "Ekstra"]
+                let names = ["opus": "Opus", "sonnet": "Sonnet", "oauth_apps": String(localized: "Uygulamalar"), "routines": String(localized: "Rutinler"),
+                             "cowork": "Cowork", "extra_usage": String(localized: "Ekstra")]
                 if let name = names[model ?? key] {
-                    label = key.hasPrefix("seven_day") ? "Haftalık · \(name)" : (key == "extra_usage" ? "Ekstra kullanım" : name)
+                    label = key.hasPrefix("seven_day") ? String(localized: "Haftalık · \(name)") : (key == "extra_usage" ? String(localized: "Ekstra kullanım") : name)
                     short = name
                 } else if dict["limit_dollars"] != nil {
                     // Anthropic'in kod adlı dolar kotası: dolar tutarı gösterilmez (iç birim, harcama değil)
-                    label = "Ek kota"; short = "Ek kota"; model = AILimit.unnamed
+                    label = String(localized: "Ek kota"); short = String(localized: "Ek kota"); model = AILimit.unnamed
                 } else {
-                    label = key.hasPrefix("seven_day") ? "Haftalık · diğer" : "Diğer limit"
-                    short = "Diğer"; model = AILimit.unnamed
+                    label = key.hasPrefix("seven_day") ? String(localized: "Haftalık · diğer") : String(localized: "Diğer limit")
+                    short = String(localized: "Diğer"); model = AILimit.unnamed
                 }
                 window = key.hasPrefix("seven_day") ? 604_800 : nil
             }
             return AILimit(id: "claude.\(key)", label: label, percent: util, resetsAt: date, window: window,
-                           model: model, short: short, caption: key == "extra_usage" ? "kullanım" : nil)
+                           model: model, short: short, caption: key == "extra_usage" ? String(localized: "kullanım") : nil)
         }
         .sorted { a, b in
             let ia = order.firstIndex { a.id == "claude.\($0)" } ?? Int.max
@@ -72,10 +72,10 @@ public enum AIParse {
     }
 
     private static func codexWindowName(_ seconds: Double?) -> String {
-        guard let s = seconds else { return "Limit" }
-        if s >= 604_800 { return "Haftalık" }
-        if s >= 86_400 { return "\(Int(s / 86_400)) gün" }
-        return "\(Int(s / 3600)) saat"
+        guard let s = seconds else { return String(localized: "Limit") }
+        if s >= 604_800 { return String(localized: "Haftalık") }
+        if s >= 86_400 { return String(localized: "\(Int(s / 86_400)) gün") }
+        return String(localized: "\(Int(s / 3600)) saat")
     }
 
     /// Cursor `usage-summary` yanıtı.
@@ -95,7 +95,7 @@ public enum AIParse {
 
         var limits: [AILimit] = []
         if let total {
-            limits.append(AILimit(id: "cursor.plan", label: "Aylık dahil kullanım", percent: total, resetsAt: end, window: window, short: "Aylık"))
+            limits.append(AILimit(id: "cursor.plan", label: String(localized: "Aylık dahil kullanım"), percent: total, resetsAt: end, window: window, short: String(localized: "Aylık")))
         }
         if let auto = num("autoPercentUsed") {
             limits.append(AILimit(id: "cursor.auto", label: "Auto ve Composer", percent: auto, resetsAt: end, window: window, model: "auto", short: "Auto"))
@@ -106,7 +106,7 @@ public enum AIParse {
         let note: String? = {
             guard let used, let limit, limit > 0 else { return nil }
             let f = NumberFormatter()
-            f.numberStyle = .currency; f.currencyCode = "USD"; f.locale = Locale(identifier: "tr_TR")
+            f.numberStyle = .currency; f.currencyCode = "USD"; f.locale = Dil.locale
             f.maximumFractionDigits = 2
             return "\(f.string(from: NSNumber(value: used / 100)) ?? "") / \(f.string(from: NSNumber(value: limit / 100)) ?? "")"
         }()

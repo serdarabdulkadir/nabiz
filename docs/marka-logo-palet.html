@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nabız: logo, palet ve yazı seçimi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F5F2;--sf:#FFFFFF;--ink:#141716;--ink2:#555C58;--line:#DCDFDA;--acc:#0B7A66;--on:#FFFFFF;
+  --tile-l:#FFFFFF;--tile-d:#121514;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#0E1011;--sf:#16191B;--ink:#F1F2EF;--ink2:#9AA19D;--line:#2A2F2D;--acc:#4FD1B5;--on:#0E1011;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0E1011;--sf:#16191B;--ink:#F1F2EF;--ink2:#9AA19D;--line:#2A2F2D;--acc:#4FD1B5;--on:#0E1011;color-scheme:dark}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Manrope",system-ui,sans-serif;overflow-x:hidden}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+h1,h2,h3{font-family:"Manrope",-apple-system,system-ui,sans-serif;letter-spacing:-0.015em;margin:0}
+h1{font-size:30px;font-weight:700;line-height:1.2}
+h2{font-size:22px;font-weight:700;margin:48px 0 6px}
+h3{font-size:18px;font-weight:700}
+p{margin:6px 0}
+.muted{color:var(--ink2)}
+.small{font-size:13px;color:var(--ink2)}
+code{font:13px/1.4 ui-monospace,"SF Mono",Menlo,monospace}
+header.top{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-start;justify-content:space-between}
+header.top > div{min-width:0;flex:1 1 280px}
+.btn-theme{min-height:44px;min-width:44px;padding:0 16px;border:1px solid var(--line);background:var(--sf);color:var(--ink);border-radius:10px;font:600 14px/1 "Manrope",system-ui,sans-serif;cursor:pointer}
+.btn-theme:focus-visible,.b:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.card{background:var(--sf);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:16px;min-width:0}
+.card > .note{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.note p{margin:2px 0;font-size:14px}
+.note b{font-weight:600}
+
+/* logo */
+.mk{fill:none;stroke:currentColor;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+.mk.s16{stroke-width:5.4}
+.mk.s32{stroke-width:4.8}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
+.hero > div{border-radius:12px;display:flex;align-items:center;justify-content:center;min-height:200px;padding:16px}
+.hero .l{background:var(--tile-l);color:#141716;border:1px solid #DCDFDA}
+.hero .d{background:var(--tile-d);color:#F1F2EF;border:1px solid #2A2F2D}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-top:12px}
+.cell{border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.cell .lbl{font-size:13px;font-weight:600;color:var(--ink2);font-family:"Manrope",system-ui,sans-serif}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.fav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fav span{display:inline-flex;align-items:center;justify-content:center;border-radius:6px;padding:6px}
+.fav .fl{background:#FFFFFF;color:#141716;border:1px solid #DCDFDA}
+.fav .fd{background:#202124;color:#E8EAED;border:1px solid #3A3B3E}
+.tab{display:inline-flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;max-width:100%}
+.ico{display:block;flex:none}
+.bar{display:flex;align-items:center;justify-content:flex-end;gap:14px;height:28px;padding:0 10px;border-radius:6px;font:500 13px/1 -apple-system,system-ui,sans-serif;overflow:hidden}
+.bar.bl{background:#E9E9EB;color:#000}
+.bar.bd{background:#1E1E20;color:#FFF}
+.bar .ghost{width:14px;height:10px;border:1.5px solid currentColor;border-radius:3px;opacity:.55}
+.lock{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lock .wm{font:600 32px/1 "Manrope",system-ui,sans-serif;letter-spacing:-0.025em}
+
+/* palettes */
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin-top:10px}
+.chip{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px}
+.chip i{width:28px;height:28px;border-radius:7px;border:1px solid rgba(127,127,127,.35);flex:none}
+.chip span{min-width:0;overflow-wrap:anywhere}
+.ctr{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+.ctr th,.ctr td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+.ctr th{font-weight:600;color:var(--ink2)}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:14px}
+.ui{background:var(--pbg);color:var(--pk);border:1px solid var(--pl);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px;font-family:-apple-system,"SF Pro Text","Manrope",system-ui,sans-serif}
+.ui .cap{font-size:13px;color:var(--pk2);font-weight:600}
+.xfer{background:var(--psf);border:1px solid var(--pl);border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center;min-width:0}
+.xfer .fi{width:40px;height:40px;border-radius:10px;border:1px solid var(--pl);display:flex;align-items:center;justify-content:center;color:var(--pk2);flex:none}
+.xfer .tx{flex:1;min-width:0}
+.xfer .nm{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xfer .mt{font-size:13px;color:var(--pk2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{height:4px;border-radius:2px;background:var(--pl);margin-top:8px;overflow:hidden}
+.track i{display:block;height:100%;width:64%;background:var(--pa)}
+.xfer .pc{font-size:14px;font-weight:600;color:var(--pa);font-variant-numeric:tabular-nums}
+.gz{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.gz .gd{display:flex;align-items:center;gap:10px}
+.gz .gd b{display:block;font-size:14px}
+.gz .gd small{font-size:13px;color:var(--pk2)}
+.st{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.st span{display:inline-flex;align-items:center;gap:6px}
+.st i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.b{height:44px;border-radius:10px;font:600 15px/1 -apple-system,"SF Pro Text","Manrope",system-ui,sans-serif;cursor:pointer;padding:0 12px}
+.b.p{background:var(--pa);color:var(--pon);border:1px solid var(--pa)}
+.b.s{background:var(--psf);color:var(--pk);border:1px solid var(--pl)}
+
+/* palette scopes */
+.p1 .lt{--pbg:#F4F6F9;--psf:#FFFFFF;--pk:#0B1828;--pk2:#4F5B6C;--pl:#DCE2EA;--pa:#1E5FC2;--pon:#FFFFFF;--su:#16794A;--wa:#8F5B00;--cr:#C0283A}
+.p1 .dk{--pbg:#08111D;--psf:#0F1A29;--pk:#E8EEF6;--pk2:#97A4B6;--pl:#22314A;--pa:#8EC0FF;--pon:#08111D;--su:#4CC38A;--wa:#E9B04F;--cr:#FF7A84}
+.p2 .lt{--pbg:#F3F4F1;--psf:#FFFFFF;--pk:#111413;--pk2:#545B57;--pl:#DCDFDA;--pa:#0B7A66;--pon:#FFFFFF;--su:#1F7A3E;--wa:#8F5B00;--cr:#BE2B33}
+.p2 .dk{--pbg:#0E1011;--psf:#16191B;--pk:#F1F2EF;--pk2:#9AA19D;--pl:#2A2F2D;--pa:#4FD1B5;--pon:#0E1011;--su:#6CCB7E;--wa:#E9B04F;--cr:#FF7B7B}
+.p3 .lt{--pbg:#F6F3EE;--psf:#FFFDF9;--pk:#1C1A17;--pk2:#5F584F;--pl:#E2DCD2;--pa:#C2410C;--pon:#FFFFFF;--su:#2F7A3A;--wa:#8A5A00;--cr:#B4232F}
+.p3 .dk{--pbg:#141210;--psf:#1D1A17;--pk:#F3EFE8;--pk2:#A59E93;--pl:#34302B;--pa:#FF8F5E;--pon:#141210;--su:#6CC57A;--wa:#E7B24A;--cr:#FF6F7A}
+
+/* type */
+.tp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px}
+.spec{font-size:44px;line-height:1.1;letter-spacing:-0.03em;font-weight:600;overflow-wrap:anywhere}
+.spec2{font-size:17px;line-height:1.5;margin-top:10px}
+.f-man{font-family:"Manrope",system-ui,sans-serif}
+.f-gei{font-family:"Hanken Grotesk",system-ui,sans-serif}
+.f-sf{font-family:-apple-system,"SF Pro Display",system-ui,sans-serif}
+.pick{border:1px solid var(--acc);border-radius:16px;padding:20px;margin-top:16px;background:var(--sf)}
+.pick ul{margin:10px 0 0;padding-left:18px}
+.pick li{margin:6px 0}
+.sumrow{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:12px}
+@media (max-width:480px){
+  h1{font-size:25px}
+  .hero > div{min-height:150px}
+  .hero svg.big{width:110px;height:110px}
+  .spec{font-size:36px}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Tüm işaretler 48x48 ızgara, merkez 24,24, çizgi kalınlığı CSS'ten gelir -->
+    <!-- V1: iki halka tek çizgide birleşir (firkete), boşlukta gelen nokta -->
+    <symbol id="v1" viewBox="0 0 48 48">
+      <path d="M41.93 22.43 A18 18 0 1 1 25.57 6.07 A4 4 0 0 1 24.87 14.04 A10 10 0 1 0 33.96 23.13"/>
+      <circle cx="35.33" cy="15.77" r="2.7" fill="currentColor" stroke="none"/>
+    </symbol>
+    <!-- V2: tek halka, içinden geçen nabız kesiti -->
+    <symbol id="v2" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="18"/>
+      <path d="M6 24 H15.5 L19.5 15.5 L26 32.5 L30 24 H42"/>
+    </symbol>
+    <!-- V3: iki yörünge kesişir, ortak alan dolu -->
+    <symbol id="v3" viewBox="0 0 48 48">
+      <circle cx="17" cy="24" r="12"/>
+      <circle cx="31" cy="24" r="12"/>
+      <path d="M24 14.25 A12 12 0 0 1 24 33.75 A12 12 0 0 1 24 14.25 Z" fill="currentColor"/>
+    </symbol>
+    <!-- V4: açık ilerleme halkası, içinde iki cihaz çubuğu ve aktarım çaprazı (N) -->
+    <symbol id="v4" viewBox="0 0 48 48">
+      <path d="M39.89 15.55 A18 18 0 1 1 29.56 6.88"/>
+      <path d="M16.5 31 V17 L31.5 31 V17"/>
+    </symbol>
+    <path id="sq" d="M100.0 50.0 L99.9 69.7 L99.6 76.0 L99.1 80.5 L98.4 84.0 L97.5 87.0 L96.4 89.5 L95.1 91.7 L93.5 93.5 L91.7 95.1 L89.5 96.4 L87.0 97.5 L84.0 98.4 L80.5 99.1 L76.0 99.6 L69.7 99.9 L50.0 100.0 L30.3 99.9 L24.0 99.6 L19.5 99.1 L16.0 98.4 L13.0 97.5 L10.5 96.4 L8.3 95.1 L6.5 93.5 L4.9 91.7 L3.6 89.5 L2.5 87.0 L1.6 84.0 L0.9 80.5 L0.4 76.0 L0.1 69.7 L0.0 50.0 L0.1 30.3 L0.4 24.0 L0.9 19.5 L1.6 16.0 L2.5 13.0 L3.6 10.5 L4.9 8.3 L6.5 6.5 L8.3 4.9 L10.5 3.6 L13.0 2.5 L16.0 1.6 L19.5 0.9 L24.0 0.4 L30.3 0.1 L50.0 0.0 L69.7 0.1 L76.0 0.4 L80.5 0.9 L84.0 1.6 L87.0 2.5 L89.5 3.6 L91.7 4.9 L93.5 6.5 L95.1 8.3 L96.4 10.5 L97.5 13.0 L98.4 16.0 L99.1 19.5 L99.6 24.0 L99.9 30.3Z"/>
+    <!-- Uygulama simgesi içi ince ton geçişi (yalnız simgede, web öğelerinde yok) -->
+    <linearGradient id="gMac" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16302B"/><stop offset="1" stop-color="#0A1715"/></linearGradient>
+    <linearGradient id="gMacHi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".10"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+    <linearGradient id="gMark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9FBF5"/><stop offset="1" stop-color="#8FE3CF"/></linearGradient>
+  </defs>
+</svg>
+
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Nabız: logo, palet ve yazı</h1>
+    <p class="muted">Seçim sayfası. Mevcut üç halkalı simge ve A Halkalar yönünden evrilen dört işaret, üç renk paleti ve iki yazı tipi. Amaç iki sorunu çözmek: Apple Etkinlik halkalarına fazla benzeme ve yalnız "izleme" anlatıp "cihazların buluşması ve aktarım" anlatmama.</p>
+    <p class="small">Yurtdışı yazımı "Nabiz", alan adı getnabiz.app. Simgeler bu sayfada geçici olarak tek, nötr koyu yeşim tonla çizildi; palet seçimi ayrı yapılır.</p>
+  </div>
+  <button class="btn-theme" id="tt" type="button" aria-label="Açık ve koyu tema arasında geç">Tema</button>
+</header>
+
+<h2>1. Logo</h2>
+<p class="muted">Her kartta: büyük işaret (açık ve koyu zemin, tek renk), 16 ve 32 px favicon, macOS simgesi, Android adaptif simge ve tema simgesi, 18 pt menü çubuğu şablonu, "Nabız" yatay kilit.</p>
+
+<!-- KART ŞABLONU: V1 -->
+<section class="card" aria-labelledby="h-v1">
+  <h3 id="h-v1">V1 · Halkalar, sadeleşmiş</h3>
+  <p class="small">Üç halka ikiye iner ve dış halka içeri dönerek tek bir çizgide iç halkaya geçer. Açık boşlukta duran nokta gelen dosya ya da yeni bağlanan cihaz.</p>
+  <div class="hero">
+    <div class="l"><svg class="mk big" width="150" height="150" role="img" aria-label="V1 işareti, açık zemin"><use href="#v1"/></svg></div>
+    <div class="d"><svg class="mk big" width="150" height="150" role="img" aria-label="V1 işareti, koyu zemin"><use href="#v1"/></svg></div>
+  </div>
+  <div class="grid">
+    <div class="cell"><span class="lbl">Favicon 16 ve 32 px</span>
+      <div class="fav"><span class="fl"><svg class="mk s16" width="16" height="16" aria-hidden="true"><use href="#v1"/></svg></span><span class="fl"><svg class="mk s32" width="32" height="32" aria-hidden="true"><use href="#v1"/></svg></span><span class="fd"><svg class="mk s16" width="16" height="16" aria-hidden="true"><use href="#v1"/></svg></span><span class="fd"><svg class="mk s32" width="32" height="32" aria-hidden="true"><use href="#v1"/></svg></span></div>
+      <div class="tab"><svg class="mk s16" width="16" height="16" aria-hidden="true"><use href="#v1"/></svg>Nabız</div>
+    </div>
+    <div class="cell"><span class="lbl">macOS simgesi</span>
+      <svg class="ico" width="112" height="112" viewBox="0 0 100 100" role="img" aria-label="V1 macOS simgesi"><g transform="translate(9 9) scale(.82)"><use href="#sq" fill="url(#gMac)"/><use href="#sq" fill="url(#gMacHi)"/></g><svg x="23" y="23" width="54" height="54" viewBox="0 0 48 48" class="mk" style="color:#BDEFE2;stroke:url(#gMark)"><use href="#v1" style="fill:none"/><circle cx="35.33" cy="15.77" r="2.7" fill="#E9FBF5" stroke="none"/></svg></svg>
+    </div>
+    <div class="cell"><span class="lbl">Android adaptif ve tema simgesi</span>
+      <div class="row">
+        <svg class="ico" width="72" height="72" viewBox="0 0 100 100" role="img" aria-label="V1 Android simgesi"><circle cx="50" cy="50" r="50" fill="#123029"/><svg x="25" y="25" width="50" height="50" viewBox="0 0 48 48" class="mk" style="color:#BDEFE2"><use href="#v1"/></svg></svg>
+        <svg class="ico" width="72" height="72" viewBox="0 0 100 100" role="img" aria-label="V1 Android tema simgesi"><circle cx="50" cy="50" r="50" fill="#D7E6E0"/><svg x="25" y="25" width="50" height="50" viewBox="0 0 48 48" class="mk" style="color:#203A33"><use href="#v1"/></svg></svg>
+      </div>
+    </div>
+    <div class="cell"><span class="lbl">Menü çubuğu, 18 pt şablon</span>
+      <div class="bar bl"><span class="ghost"></span><svg class="mk s16" width="18" height="18" aria-hidden="true"><use href="#v1"/></svg><span>Per 14:20</span></div>
+      <div class="bar bd"><span class="ghost"></span><svg class="mk s16" width="18" height="18" aria-hidden="true"><use href="#v1"/></svg><span>Per 14:20</span></div>
+    </div>
+  </div>
+  <div class="cell" style="margin-top:12px"><span class="lbl">Yatay kilit</span>
+    <div class="lock"><svg class="mk" width="40" height="40" aria-hidden="true"><use href="#v1"/></svg><span class="wm">Nabız</span></div>
+  </div>
+  <div class="note">
+    <p><b>Ne anlatıyor:</b> mevcut simgenin devamı; iki halkanın tek çizgide birbirine geçmesi iki cihazın bağlanmasını, boşluktaki nokta gelen dosyayı anlatır.</p>
+    <p><b>Riski:</b> 16 px'te iki halka arası boşluk 1 px'e düşer, nokta kaybolabilir; ataş ya da mıknatıs gibi okunma ihtimali var.</p>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="h-v2">
+  <h3 id="h-v2">V2 · Nabız halkası</h3>
+  <p class="small">Tek, kalın bir halka ve onu soldan sağa kesen kısa bir nabız atışı. Adla doğrudan bağ kurar: halka gösterge, atış "canlı bağlantı".</p>
+  <div class="hero">
+    <div class="l"><svg class="mk big" width="150" height="150" role="img" aria-label="V2 işareti, açık zemin"><use href="#v2"/></svg></div>
+    <div class="d"><svg class="mk big" width="150" height="150" role="img" aria-label="V2 işareti, koyu zemin"><use href="#v2"/></svg></div>
+  </div>
+  <div class="grid">
+    <div class="cell"><span class="lbl">Favicon 16 ve 32 px</span>
+      <div class="fav"><span class="fl"><svg class="mk s16" width="16" height="16" aria-hidden="true"><use href="#v2"/></svg></span><span class="fl"><svg class="mk s32" width="32" height="32" aria-hidden="true"><use href="#v2"/></svg></span><span class="fd"><svg class="mk s16" width="16" height="16" aria-hidden="true"><use href="#v2"/></svg></span><span class="fd"><svg class="mk s32" width="32" height="32" aria-hidden="true"><use href="#v2"/></svg></span></div>
+      <div class="tab"><svg class="mk s16" width="16" height="16" aria-hidden="true"><use href="#v2"/></svg>Nabız</div>
+    </div>
+    <div class="cell"><span class="lbl">macOS simgesi</span>
+      <svg class="ico" width="112" height="112" viewBox="0 0 100 100" role="img" aria-label="V2 macOS simgesi"><g transform="translate(9 9) scale(.82)"><use href="#sq" fill="url(#gMac)"/><use href="#sq" fill="url(#gMacHi)"/></g><svg x="23" y="23" width="54" height="54" viewBox="0 0 48 48" class="mk" style="stroke:url(#gMark)"><use href="#v2"/></svg></svg>
+    </div>
+    <div class="cell"><span class="lbl">Android adaptif ve tema simgesi</span>
+      <div class="row">
+        <svg class="ico" width="72" height="72" viewBox="0 0 100 100" role="img" aria-label="V2 Android simgesi"><circle cx="50" cy="50" r="50" fill="#123029"/><svg x="25" y="25" width="50" height="50" viewBox="0 0 48 48" class="mk" style="color:#BDEFE2"><use href="#v2"/></svg></svg>
+        <svg class="ico" width="72" height="72" viewBox="0 0 100 100" role="img" aria-label="V2 Android tema simgesi"><circle cx="50" cy="50" r="50" fill="#D7E6E0"/><svg x="25" y="25" width="50" height="50" viewBox="0 0 48 48" class="mk" style="color:#203A33"><use href="#v2"/></svg></svg>
+      </div>
+    </div>
+    <div class="cell"><span class="lbl">Menü çubuğu, 18 pt şablon</span>
+      <div class="bar bl"><span class="ghost"></span><svg class="mk s16" width="18" height="18" aria-hidden="true"><use href="#v2"/></svg><span>Per 14:20</span></div>
+      <div class="bar bd"><span class="ghost"></span><svg class="mk s16" width="18" height="18" aria-hidden="true"><use href="#v2"/></svg><span>Per 14:20</span></div>
+    </div>
+  </div>
+  <div class="cell" style="margin-top:12px"><span class="lbl">Yatay kilit</span>
+    <div class="lock"><svg class="mk" width="40" height="40" aria-hidden="true"><use href="#v2"/></svg><span class="wm">Nabız</span></div>
+  </div>
+  <div class="note">
+    <p><b>Ne anlatıyor:</b> adın kendisi; halka cihaz durumunu, atış cihazlar arasındaki canlı bağı gösterir ve küçük boyda en net okunan çizim budur.</p>
+    <p><b>Riski:</b> nabız çizgisi sağlık ve fitness uygulamalarının ortak dili; bir dosya aktarım aracı yerine sağlık uygulaması sanılabilir ve ayırt ediciliği düşük.</p>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="h-v3">
+  <h3 id="h-v3">V3 · Kesişen yörüngeler</h3>
+  <p class="small">İki halka iki cihazdır; kesiştikleri dolu alan ikisinin paylaştığı şey: dosya, pano, bildirim.</p>
+  <div class="hero">
+    <div class="l"><svg class="mk big" width="150" height="150" role="img" aria-label="V3 işareti, açık zemin"><use href="#v3"/></svg></div>
+    <div class="d"><svg class="mk big" width="150" height="150" role="img" aria-label="V3 işareti, koyu zemin"><use href="#v3"/></svg></div>
+  </div>
+  <div class="grid">
+    <div class="cell"><span class="lbl">Favicon 16 ve 32 px</span>
+      <div class="fav"><span class="fl"><svg class="mk s16" width="16" height="16" aria-hidden="true"><use href="#v3"/></svg></span><span class="fl"><svg class="mk s32" width="32" height="32" aria-hidden="true"><use href="#v3"/></svg></span><span class="fd"><svg class="mk s16" width="16" height="16" aria-hidden="true"><use href="#v3"/></svg></span><span class="fd"><svg class="mk s32" width="32" height="32" aria-hidden="true"><use href="#v3"/></svg></span></div>
+      <div class="tab"><svg class="mk s16" width="16" height="16" aria-hidden="true"><use href="#v3"/></svg>Nabız</div>
+    </div>
+    <div class="cell"><span class="lbl">macOS simgesi</span>
+      <svg class="ico" width="112" height="112" viewBox="0 0 100 100" role="img" aria-label="V3 macOS simgesi"><g transform="translate(9 9) scale(.82)"><use href="#sq" fill="url(#gMac)"/><use href="#sq" fill="url(#gMacHi)"/></g><svg x="23" y="23" width="54" height="54" viewBox="0 0 48 48" class="mk" style="color:#BDEFE2;stroke:url(#gMark)"><use href="#v3"/></svg></svg>
+    </div>
+    <div class="cell"><span class="lbl">Android adaptif ve tema simgesi</span>
+      <div class="row">
+        <svg class="ico" width="72" height="72" viewBox="0 0 100 100" role="img" aria-label="V3 Android simgesi"><circle cx="50" cy="50" r="50" fill="#123029"/><svg x="25" y="25" width="50" height="50" viewBox="0 0 48 48" class="mk" style="color:#BDEFE2"><use href="#v3"/></svg></svg>
+        <svg class="ico" width="72" height="72" viewBox="0 0 100 100" role="img" aria-label="V3 Android tema simgesi"><circle cx="50" cy="50" r="50" fill="#D7E6E0"/><svg x="25" y="25" width="50" height="50" viewBox="0 0 48 48" class="mk" style="color:#203A33"><use href="#v3"/></svg></svg>
+      </div>
+    </div>
+    <div class="cell"><span class="lbl">Menü çubuğu, 18 pt şablon</span>
+      <div class="bar bl"><span class="ghost"></span><svg class="mk s16" width="18" height="18" aria-hidden="true"><use href="#v3"/></svg><span>Per 14:20</span></div>
+      <div class="bar bd"><span class="ghost"></span><svg class="mk s16" width="18" height="18" aria-hidden="true"><use href="#v3"/></svg><span>Per 14:20</span></div>
+    </div>
+  </div>
+  <div class="cell" style="margin-top:12px"><span class="lbl">Yatay kilit</span>
+    <div class="lock"><svg class="mk" width="40" height="40" aria-hidden="true"><use href="#v3"/></svg><span class="wm">Nabız</span></div>
+  </div>
+  <div class="note">
+    <p><b>Ne anlatıyor:</b> aktarımı ve paylaşımı en açık anlatan çizim; iki cihaz, bir ortak alan. Apple halkalarıyla hiçbir benzerliği yok.</p>
+    <p><b>Riski:</b> iki kesişen daire Mastercard ve pek çok "bağlantı" logosunun ortak kalıbı; tescil ve hatırlanma açısından jenerik, mevcut halka göstergelerinden de uzaklaşır.</p>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="h-v4">
+  <h3 id="h-v4">V4 · Halkadaki bağ (önerim)</h3>
+  <p class="small">Tek, açık bir ilerleme halkası (mevcut göstergelerden) ve içinde iki dikey çubuk: iki cihaz. Aralarındaki çapraz aktarımın yolu; üçü birlikte "N" harfini okutur.</p>
+  <div class="hero">
+    <div class="l"><svg class="mk big" width="150" height="150" role="img" aria-label="V4 işareti, açık zemin"><use href="#v4"/></svg></div>
+    <div class="d"><svg class="mk big" width="150" height="150" role="img" aria-label="V4 işareti, koyu zemin"><use href="#v4"/></svg></div>
+  </div>
+  <div class="grid">
+    <div class="cell"><span class="lbl">Favicon 16 ve 32 px</span>
+      <div class="fav"><span class="fl"><svg class="mk s16" width="16" height="16" aria-hidden="true"><use href="#v4"/></svg></span><span class="fl"><svg class="mk s32" width="32" height="32" aria-hidden="true"><use href="#v4"/></svg></span><span class="fd"><svg class="mk s16" width="16" height="16" aria-hidden="true"><use href="#v4"/></svg></span><span class="fd"><svg class="mk s32" width="32" height="32" aria-hidden="true"><use href="#v4"/></svg></span></div>
+      <div class="tab"><svg class="mk s16" width="16" height="16" aria-hidden="true"><use href="#v4"/></svg>Nabız</div>
+    </div>
+    <div class="cell"><span class="lbl">macOS simgesi</span>
+      <svg class="ico" width="112" height="112" viewBox="0 0 100 100" role="img" aria-label="V4 macOS simgesi"><g transform="translate(9 9) scale(.82)"><use href="#sq" fill="url(#gMac)"/><use href="#sq" fill="url(#gMacHi)"/></g><svg x="23" y="23" width="54" height="54" viewBox="0 0 48 48" class="mk" style="stroke:url(#gMark)"><use href="#v4"/></svg></svg>
+    </div>
+    <div class="cell"><span class="lbl">Android adaptif ve tema simgesi</span>
+      <div class="row">
+        <svg class="ico" width="72" height="72" viewBox="0 0 100 100" role="img" aria-label="V4 Android simgesi"><circle cx="50" cy="50" r="50" fill="#123029"/><svg x="25" y="25" width="50" height="50" viewBox="0 0 48 48" class="mk" style="color:#BDEFE2"><use href="#v4"/></svg></svg>
+        <svg class="ico" width="72" height="72" viewBox="0 0 100 100" role="img" aria-label="V4 Android tema simgesi"><circle cx="50" cy="50" r="50" fill="#D7E6E0"/><svg x="25" y="25" width="50" height="50" viewBox="0 0 48 48" class="mk" style="color:#203A33"><use href="#v4"/></svg></svg>
+      </div>
+    </div>
+    <div class="cell"><span class="lbl">Menü çubuğu, 18 pt şablon</span>
+      <div class="bar bl"><span class="ghost"></span><svg class="mk s16" width="18" height="18" aria-hidden="true"><use href="#v4"/></svg><span>Per 14:20</span></div>
+      <div class="bar bd"><span class="ghost"></span><svg class="mk s16" width="18" height="18" aria-hidden="true"><use href="#v4"/></svg><span>Per 14:20</span></div>
+    </div>
+  </div>
+  <div class="cell" style="margin-top:12px"><span class="lbl">Yatay kilit</span>
+    <div class="lock"><svg class="mk" width="40" height="40" aria-hidden="true"><use href="#v4"/></svg><span class="wm">Nabız</span></div>
+  </div>
+  <div class="note">
+    <p><b>Ne anlatıyor:</b> üç işi tek işarette yapar: halka göstergeyi (izleme), iki çubuk ve çapraz cihazdan cihaza aktarımı, "N" de adı taşır; 16 px'te harf olarak bile okunur.</p>
+    <p><b>Riski:</b> daire içinde harf monogramı yaygın bir kalıp; halkanın açık kısmı ve çaprazın açısı korunmazsa sıradan bir "N rozeti"ne döner.</p>
+  </div>
+</section>
+
+<h2>2. Renk paleti</h2>
+<p class="muted">Her palette tek vurgu var; açık ve koyu zeminde aynı tonun iki değeri. Kontrast oranları WCAG 2.x göreli parlaklık formülüyle hesaplandı. Arayüz parçası iki temada da gösteriliyor.</p>
+
+<section class="card p1" aria-labelledby="h-p1">
+  <h3 id="h-p1">P1 · Gece mavisi</h3>
+  <p class="small">Mevcut simgenin laciverti ve buz mavisi vurgu. Tanıdık ve güvenli; ama AirDrop, Signal ve LocalSend de mavi.</p>
+  <div class="sw">
+    <div class="chip"><i style="background:#F4F6F9"></i><span>Zemin açık <code>#F4F6F9</code></span></div>
+    <div class="chip"><i style="background:#08111D"></i><span>Zemin koyu <code>#08111D</code></span></div>
+    <div class="chip"><i style="background:#0B1828"></i><span>Mürekkep <code>#0B1828</code> / <code>#E8EEF6</code></span></div>
+    <div class="chip"><i style="background:#4F5B6C"></i><span>İkincil metin <code>#4F5B6C</code> / <code>#97A4B6</code></span></div>
+    <div class="chip"><i style="background:#DCE2EA"></i><span>Çizgi <code>#DCE2EA</code> / <code>#22314A</code></span></div>
+    <div class="chip"><i style="background:#1E5FC2"></i><span>Vurgu <code>#1E5FC2</code> / <code>#8EC0FF</code></span></div>
+    <div class="chip"><i style="background:#16794A"></i><span>Başarı <code>#16794A</code> / <code>#4CC38A</code></span></div>
+    <div class="chip"><i style="background:#8F5B00"></i><span>Uyarı <code>#8F5B00</code> / <code>#E9B04F</code></span></div>
+    <div class="chip"><i style="background:#C0283A"></i><span>Kritik <code>#C0283A</code> / <code>#FF7A84</code></span></div>
+  </div>
+  <table class="ctr">
+    <tr><th>Kontrast</th><th>Açık</th><th>Koyu</th></tr>
+    <tr><td>Vurgu / zemin</td><td>5,59:1 AA</td><td>10,05:1 AAA</td></tr>
+    <tr><td>Düğme yazısı / vurgu</td><td>6,05:1 AA</td><td>10,05:1 AAA</td></tr>
+    <tr><td>İkincil metin / zemin</td><td>6,37:1</td><td>7,49:1</td></tr>
+    <tr><td>Başarı, uyarı, kritik / zemin</td><td>5,01 · 5,29 · 5,38</td><td>8,55 · 9,73 · 7,55</td></tr>
+  </table>
+  <div class="duo">
+    <div class="ui lt" data-ui></div>
+    <div class="ui dk" data-ui></div>
+  </div>
+</section>
+
+<section class="card p2" aria-labelledby="h-p2">
+  <h3 id="h-p2">P2 · Yeşim</h3>
+  <p class="small">A yönündeki derin yeşil-turkuaz. Sakin, doğal, rakiplerin mavisinden ayrışır; nötrler hafif yeşile çalar.</p>
+  <div class="sw">
+    <div class="chip"><i style="background:#F3F4F1"></i><span>Zemin açık <code>#F3F4F1</code></span></div>
+    <div class="chip"><i style="background:#0E1011"></i><span>Zemin koyu <code>#0E1011</code></span></div>
+    <div class="chip"><i style="background:#111413"></i><span>Mürekkep <code>#111413</code> / <code>#F1F2EF</code></span></div>
+    <div class="chip"><i style="background:#545B57"></i><span>İkincil metin <code>#545B57</code> / <code>#9AA19D</code></span></div>
+    <div class="chip"><i style="background:#DCDFDA"></i><span>Çizgi <code>#DCDFDA</code> / <code>#2A2F2D</code></span></div>
+    <div class="chip"><i style="background:#0B7A66"></i><span>Vurgu <code>#0B7A66</code> / <code>#4FD1B5</code></span></div>
+    <div class="chip"><i style="background:#1F7A3E"></i><span>Başarı <code>#1F7A3E</code> / <code>#6CCB7E</code></span></div>
+    <div class="chip"><i style="background:#8F5B00"></i><span>Uyarı <code>#8F5B00</code> / <code>#E9B04F</code></span></div>
+    <div class="chip"><i style="background:#BE2B33"></i><span>Kritik <code>#BE2B33</code> / <code>#FF7B7B</code></span></div>
+  </div>
+  <table class="ctr">
+    <tr><th>Kontrast</th><th>Açık</th><th>Koyu</th></tr>
+    <tr><td>Vurgu / zemin</td><td>4,77:1 AA</td><td>10,10:1 AAA</td></tr>
+    <tr><td>Düğme yazısı / vurgu</td><td>5,26:1 AA</td><td>10,10:1 AAA</td></tr>
+    <tr><td>İkincil metin / zemin</td><td>6,32:1</td><td>7,23:1</td></tr>
+    <tr><td>Başarı, uyarı, kritik / zemin</td><td>4,86 · 5,19 · 5,31</td><td>9,52 · 9,80 · 7,60</td></tr>
+  </table>
+  <p class="small">Not: başarı yeşili vurguya yakın; başarı her zaman simge ve metinle birlikte gösterilmeli, yalnız renkle değil.</p>
+  <div class="duo">
+    <div class="ui lt" data-ui></div>
+    <div class="ui dk" data-ui></div>
+  </div>
+</section>
+
+<section class="card p3" aria-labelledby="h-p3">
+  <h3 id="h-p3">P3 · Kum ve kor</h3>
+  <p class="small">Önerim olan üçüncü yol: sıcak, kâğıt gibi nötrler ve tek canlı kor turuncusu. Teknoloji mavisinden en uzak, en "kişisel" duran palet.</p>
+  <div class="sw">
+    <div class="chip"><i style="background:#F6F3EE"></i><span>Zemin açık <code>#F6F3EE</code></span></div>
+    <div class="chip"><i style="background:#141210"></i><span>Zemin koyu <code>#141210</code></span></div>
+    <div class="chip"><i style="background:#1C1A17"></i><span>Mürekkep <code>#1C1A17</code> / <code>#F3EFE8</code></span></div>
+    <div class="chip"><i style="background:#5F584F"></i><span>İkincil metin <code>#5F584F</code> / <code>#A59E93</code></span></div>
+    <div class="chip"><i style="background:#E2DCD2"></i><span>Çizgi <code>#E2DCD2</code> / <code>#34302B</code></span></div>
+    <div class="chip"><i style="background:#C2410C"></i><span>Vurgu <code>#C2410C</code> / <code>#FF8F5E</code></span></div>
+    <div class="chip"><i style="background:#2F7A3A"></i><span>Başarı <code>#2F7A3A</code> / <code>#6CC57A</code></span></div>
+    <div class="chip"><i style="background:#8A5A00"></i><span>Uyarı <code>#8A5A00</code> / <code>#E7B24A</code></span></div>
+    <div class="chip"><i style="background:#B4232F"></i><span>Kritik <code>#B4232F</code> / <code>#FF6F7A</code></span></div>
+  </div>
+  <table class="ctr">
+    <tr><th>Kontrast</th><th>Açık</th><th>Koyu</th></tr>
+    <tr><td>Vurgu / zemin</td><td>4,68:1 AA</td><td>8,31:1 AAA</td></tr>
+    <tr><td>Düğme yazısı / vurgu</td><td>5,18:1 AA</td><td>8,31:1 AAA</td></tr>
+    <tr><td>İkincil metin / zemin</td><td>6,33:1</td><td>7,04:1</td></tr>
+    <tr><td>Başarı, uyarı, kritik / zemin</td><td>4,78 · 5,36 · 5,89</td><td>8,81 · 9,67 · 6,95</td></tr>
+  </table>
+  <p class="small">Not: turuncu vurgu uyarı ve kritik renklerine yakın duruyor; hata durumları vurguyla karışmasın diye her zaman simgeli verilmeli.</p>
+  <div class="duo">
+    <div class="ui lt" data-ui></div>
+    <div class="ui dk" data-ui></div>
+  </div>
+</section>
+
+<template id="uiT">
+  <span class="cap"></span>
+  <div class="xfer">
+    <span class="fi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg></span>
+    <div class="tx">
+      <div class="nm">Tatil-2026-4K.mov</div>
+      <div class="mt">MacBook Pro → Pixel 9 · 1,6 / 2,4 GB</div>
+      <div class="track"><i></i></div>
+    </div>
+    <span class="pc">%64</span>
+  </div>
+  <div class="gz">
+    <div class="gd">
+      <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="21" fill="none" stroke="var(--pl)" stroke-width="6"/><circle cx="26" cy="26" r="21" fill="none" stroke="var(--pa)" stroke-width="6" stroke-linecap="round" stroke-dasharray="95 132" transform="rotate(-90 26 26)"/></svg>
+      <div><b>Pixel 9</b><small>Pil %72</small></div>
+    </div>
+    <div class="st">
+      <span><i style="background:var(--su)"></i><span style="color:var(--su)">Bağlı</span></span>
+      <span><i style="background:var(--wa)"></i><span style="color:var(--wa)">Pil azalıyor</span></span>
+      <span><i style="background:var(--cr)"></i><span style="color:var(--cr)">Bağlantı koptu</span></span>
+    </div>
+  </div>
+  <div class="btns"><button class="b p" type="button">Gönder</button><button class="b s" type="button">İptal</button></div>
+</template>
+
+<h2>3. Yazı</h2>
+<p class="muted">Macintosh ve iOS tarafında arayüz sistem yazısı SF Pro ile çalışır; aşağıdaki iki öneri wordmark, web sitesi, Android, Windows ve tarayıcı için. İkisi de Türkçe karakterleri (ı, ş, ğ, İ) tam destekler.</p>
+<div class="tp">
+  <section class="card" style="margin-top:0" aria-labelledby="h-y1">
+    <h3 id="h-y1">Y1 · Manrope</h3>
+    <p class="small">Yuvarlak, sıcak, geometrik ama soğuk değil. Wordmark'ta "ı"nın noktasız gövdesi ve "z"nin yatay çizgileri temiz durur.</p>
+    <div class="spec f-man">Nabız</div>
+    <div class="spec f-man" style="font-weight:500;color:var(--ink2)">Nabiz</div>
+    <p class="spec2 f-man">Dosyan orijinal kalitesinde, uçtan uca şifreli olarak Pixel 9'a ulaştı.</p>
+    <p class="small f-man">Seçili ağırlıklar: 600 wordmark, 400 ve 600 arayüz.</p>
+  </section>
+  <section class="card" style="margin-top:0" aria-labelledby="h-y2">
+    <h3 id="h-y2">Y2 · Hanken Grotesk</h3>
+    <p class="small">Daha dar, teknik ve Linear/Raycast tadında. Arayüzde yoğun bilgiyi iyi taşır; wordmark'ta daha soğuk ve daha "geliştirici aracı" durur.</p>
+    <div class="spec f-gei">Nabız</div>
+    <div class="spec f-gei" style="font-weight:500;color:var(--ink2)">Nabiz</div>
+    <p class="spec2 f-gei">Dosyan orijinal kalitesinde, uçtan uca şifreli olarak Pixel 9'a ulaştı.</p>
+    <p class="small f-gei">Seçili ağırlıklar: 600 wordmark, 400 ve 500 arayüz.</p>
+  </section>
+</div>
+<section class="card" aria-labelledby="h-sf">
+  <h3 id="h-sf">Sistem yazısıyla (SF Pro, Apple aygıtlarında)</h3>
+  <div class="spec f-sf" style="font-size:36px">Nabız · Nabiz</div>
+  <p class="small">Apple dışı sistemlerde bu satır yedek sistem yazısıyla görünür.</p>
+</section>
+
+<h2>4. Önerim</h2>
+<section class="pick" aria-labelledby="h-pick">
+  <h3 id="h-pick">V4 Halkadaki bağ + P2 Yeşim + Manrope (Apple'da arayüz SF Pro)</h3>
+  <div class="sumrow p2">
+    <svg class="ico" width="88" height="88" viewBox="0 0 100 100" role="img" aria-label="Önerilen macOS simgesi"><g transform="translate(9 9) scale(.82)"><use href="#sq" fill="url(#gMac)"/><use href="#sq" fill="url(#gMacHi)"/></g><svg x="23" y="23" width="54" height="54" viewBox="0 0 48 48" class="mk" style="stroke:url(#gMark)"><use href="#v4"/></svg></svg>
+    <div class="lock" style="color:var(--acc)"><svg class="mk" width="44" height="44" aria-hidden="true"><use href="#v4"/></svg><span class="wm" style="color:var(--ink)">Nabız</span></div>
+  </div>
+  <ul>
+    <li><b>Logo:</b> V4 mevcut halka göstergesini korur ama Apple'ın üç renkli eşmerkezli halkasından tamamen ayrılır; iki cihaz ve aradaki aktarım çizgisi eksik olan "buluşma" hikâyesini ekler, "N" ile adı taşır ve 16 px'te en net okunan seçenektir.</li>
+    <li><b>Palet:</b> Yeşim, A yönünün vurgusunu sürdürür; AirDrop, Signal ve LocalSend'in mavisinden ayrışır, sakin ve premium durur; kontrastlar iki temada da AA'nın üstünde (açıkta 4,77:1, koyuda 10,10:1).</li>
+    <li><b>Yazı:</b> Manrope'un sıcak geometrisi "Nabız" ve "Nabiz" yazımında aynı dengeyi verir; Mac'te arayüz SF Pro ile yerel kalır, diğer platformlarda Manrope tek ses sağlar.</li>
+  </ul>
+</section>
+<p class="small" style="margin-top:16px">Bu sayfa kapı 3 seçimi içindir; seçilen işaret sonra ızgara, optik düzeltme ve 1024 px simge çizimiyle kesinleşir.</p>
+</div>
+
+<script>
+(function(){
+  var t=document.getElementById('uiT');
+  document.querySelectorAll('[data-ui]').forEach(function(el){
+    el.appendChild(t.content.cloneNode(true));
+    el.querySelector('.cap').textContent=el.classList.contains('lt')?'Açık tema':'Koyu tema';
+  });
+  var r=document.documentElement,b=document.getElementById('tt');
+  function cur(){return r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');}
+  function lab(){b.textContent=cur()==='dark'?'Açık tema':'Koyu tema';}
+  b.addEventListener('click',function(){r.dataset.theme=cur()==='dark'?'light':'dark';lab();});
+  lab();
+})();
+</script>
+</body>
+</html>

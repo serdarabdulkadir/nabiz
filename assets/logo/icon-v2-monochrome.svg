@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+<!-- Android tema (monokrom) simgesi: yalnız alfa kullanılır, tek renk, iz yok -->
+<g transform="translate(54 54) scale(0.09494) translate(-512 -512)"><path d="M512 228 A284 284 0 1 1 266 370" fill="none" stroke="#000" stroke-width="64"/><circle cx="266" cy="370" r="32" fill="#000"/><path d="M512 332 A180 180 0 1 1 384.7 639.3" fill="none" stroke="#000" stroke-width="64"/><circle cx="384.7" cy="639.3" r="32" fill="#000"/><path d="M512 436 A76 76 0 0 1 550 577.8" fill="none" stroke="#000" stroke-width="64"/><circle cx="550" cy="577.8" r="32" fill="#000"/></g>
+</svg>

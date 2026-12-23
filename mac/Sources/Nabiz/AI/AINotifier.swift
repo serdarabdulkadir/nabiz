@@ -27,9 +27,9 @@ enum AINotifier {
         defaults.set(outcome.record, forKey: key)
         // Kapalı türün bildirimi gönderilmez; eşik yine kaydedilir ki açınca eskiler birden gelmesin
         guard outcome.notify > 0, isOn(outcome.notify == 90 ? SettingsKey.aiNotify90 : SettingsKey.aiNotify75) else { return }
-        var body = outcome.notify == 90 ? "Limite çok yaklaştın." : "Limitin dörtte üçünü kullandın."
-        if let reset = limit.resetsAt { body += " \(AIText.countdown(reset.timeIntervalSinceNow)) sonra sıfırlanır." }
-        AlertCenter.shared.aiNotify(id: "level.\(limit.id)", title: "\(provider) · \(limit.label) %\(Int(percent.rounded()))", body: body)
+        var body = outcome.notify == 90 ? String(localized: "Limite çok yaklaştın.") : String(localized: "Limitin dörtte üçünü kullandın.")
+        if let reset = limit.resetsAt { body += String(localized: " \(AIText.countdown(reset.timeIntervalSinceNow)) sonra sıfırlanır.") }
+        AlertCenter.shared.aiNotify(id: "level.\(limit.id)", title: "\(provider) · \(limit.label) \(Dil.yuzde(Int(percent.rounded())))", body: body)
     }
 
     /// "Yenilendi" bildirimi sıfırlanma anına zamanlanır (uygulamanın yenilemesini beklemez).
@@ -39,7 +39,7 @@ enum AINotifier {
             AlertCenter.shared.aiCancelPending(ids: [id])
             return
         }
-        AlertCenter.shared.aiSchedule(id: id, title: "\(provider) · \(limit.label) limitin yenilendi",
-                                      body: "Kaldığın yerden devam edebilirsin.", after: reset.timeIntervalSinceNow + 30)
+        AlertCenter.shared.aiSchedule(id: id, title: String(localized: "\(provider) · \(limit.label) limitin yenilendi"),
+                                      body: String(localized: "Kaldığın yerden devam edebilirsin."), after: reset.timeIntervalSinceNow + 30)
     }
 }

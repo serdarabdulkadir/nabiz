@@ -60,6 +60,7 @@ class AlertEngineTest {
 
     @Test fun pilDoldu() {
         overrides["pil_doldutelefon"] = RuleConfig(true, 100, 0)
+        overrides["sarj_siniritelefon"] = RuleConfig(false, 80, 0)
         val e = engine()
         assertTrue(eval(e, Subject.TELEFON, bat(100, false), 5_000_000).isEmpty())
         assertEquals(setOf(AlertRule.PIL_DOLDU), ids(eval(e, Subject.TELEFON, bat(100, true), 5_000_000 + min)))

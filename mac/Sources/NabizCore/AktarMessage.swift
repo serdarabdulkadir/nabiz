@@ -23,9 +23,28 @@ public struct AktarTeklif: Codable, Equatable, Sendable {
     public var dosyalar: [AktarDosya]
     public var toplam: Int64
     public var port: Int?
+    /// "ekran": otomatik ekran goruntusu (bolum 18.3); alici ayari aciksa sormadan kabul eder.
+    public var oto: String?
 
-    public init(aid: String, dosyalar: [AktarDosya], toplam: Int64, port: Int? = nil) {
-        self.aid = aid; self.dosyalar = dosyalar; self.toplam = toplam; self.port = port
+    public static let otoEkran = "ekran"
+    /// Mac'in `dosya.iste` istegine yanit (bolum 19.1): Mac bekleyen istegi varsa sormadan kabul eder.
+    public static let otoIstek = "istek"
+    /// Fotograf yedekleme (bolum 19.2).
+    public static let otoYedek = "yedek"
+
+    public init(aid: String, dosyalar: [AktarDosya], toplam: Int64, port: Int? = nil, oto: String? = nil) {
+        self.aid = aid; self.dosyalar = dosyalar; self.toplam = toplam; self.port = port; self.oto = oto
+    }
+
+    /// Sormadan kabul: `oto:"ekran"`, tek ya da birkac resim dosyasi (baska icerik asla otomatik kabul edilmez).
+    public var otoEkranKabul: Bool {
+        oto == Self.otoEkran && !dosyalar.isEmpty && dosyalar.count <= 5 && dosyalar.allSatisfy { $0.tur.hasPrefix("image/") }
+    }
+
+    /// Yedek teklifi: `oto:"yedek"`, en cok 50 dosya, yalniz gorsel / video.
+    public var otoYedekGecerli: Bool {
+        oto == Self.otoYedek && !dosyalar.isEmpty && dosyalar.count <= 50
+            && dosyalar.allSatisfy { $0.tur.hasPrefix("image/") || $0.tur.hasPrefix("video/") }
     }
 
     public static let enFazlaDosya = 10_000
@@ -52,9 +71,11 @@ public struct AktarYanit: Codable, Equatable, Sendable {
     public var kabul: Bool
     public var neden: AktarNeden?
     public var port: Int?
+    /// Alicida zaten var, gonderilmeyecek `fid`ler (bolum 19.2).
+    public var atla: [Int]?
 
-    public init(aid: String, kabul: Bool, neden: AktarNeden? = nil, port: Int? = nil) {
-        self.aid = aid; self.kabul = kabul; self.neden = neden; self.port = port
+    public init(aid: String, kabul: Bool, neden: AktarNeden? = nil, port: Int? = nil, atla: [Int]? = nil) {
+        self.aid = aid; self.kabul = kabul; self.neden = neden; self.port = port; self.atla = atla
     }
 }
 

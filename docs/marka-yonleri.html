@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nabız — isim ve marka yönleri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F7F6F2; --surface:#FFFFFF; --ink:#16181A; --muted:#565B60; --line:#DAD8D1;
+  --okbg:#E3F1EC; --ok:#0B6B58;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1011; --surface:#16191B; --ink:#F1F2EF; --muted:#A5ABAF; --line:#2A2E31;
+    --okbg:#12302A; --ok:#6FDCC0; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1011; --surface:#16191B; --ink:#F1F2EF; --muted:#A5ABAF; --line:#2A2E31;
+  --okbg:#12302A; --ok:#6FDCC0; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;overflow-wrap:anywhere}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 20px 80px}
+header.top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+h1{font-size:clamp(28px,6vw,40px);line-height:1.15;margin:0 0 8px;letter-spacing:-.02em;font-weight:700}
+h2{font-size:24px;margin:56px 0 8px;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 10px;font-weight:600}
+p{margin:0 0 12px}
+.lead{color:var(--muted);max-width:62ch}
+.small{font-size:14px;color:var(--muted)}
+button.theme{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}
+button.theme:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* tablo */
+.names{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
+.names table{width:100%;border-collapse:collapse;font-size:14px}
+.names th{text-align:left;font-weight:600;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.names td{padding:14px;border-bottom:1px solid var(--line);vertical-align:top}
+.names tr:last-child td{border-bottom:0}
+.names td.n{font-weight:700;font-size:16px;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:4px 10px;border-radius:6px;border:1px solid var(--line);margin:0 4px 4px 0}
+.tag.ok{background:var(--okbg);color:var(--ok);border-color:transparent}
+tr.pick td{background:var(--okbg)}
+@media (max-width:720px){
+  .names thead{display:none}
+  .names table,.names tbody,.names tr,.names td{display:block;width:100%}
+  .names tr{padding:12px 14px;border-bottom:1px solid var(--line)}
+  .names tr:last-child{border-bottom:0}
+  .names td{padding:8px 0;border:0}
+  .names td[data-l]::before{content:attr(data-l);display:block;font-size:13px;color:var(--muted)}
+  .names td.n{white-space:normal}
+  tr.pick td{background:none} tr.pick{background:var(--okbg)}
+}
+
+/* yön kartları */
+.dir{border:1px solid var(--line);border-radius:24px;background:var(--surface);padding:28px;margin-top:20px}
+.dir > .head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;margin-bottom:6px}
+.dir .head h2{margin:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)} .dir{padding:18px;border-radius:20px}}
+.cell{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--bg);min-width:0}
+.cell.span{grid-column:1/-1}
+.cell h3{color:var(--muted);font-size:13px;font-weight:600;letter-spacing:.02em}
+
+/* yön A / B değişkenleri */
+.A{--acc:#0B7A66;--accon:#FFFFFF;--dbg:#0E1011;--dink:#F1F2EF;--dacc:#4FD1B5;--dsurf:#16191B;--font:"Manrope",-apple-system,"SF Pro Display",system-ui,sans-serif}
+.B{--acc:#4A4DD8;--accon:#FFFFFF;--dbg:#0E1011;--dink:#F1F2EF;--dacc:#A3A6FF;--dsurf:#16191B;--font:"Sora",-apple-system,"SF Pro Display",system-ui,sans-serif}
+.dir{--fa:var(--font)}
+.mark{color:var(--acc);display:block}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .A{--acc:#4FD1B5;--accon:#0E1011} :root:not([data-theme="light"]) .B{--acc:#A3A6FF;--accon:#0E1011}}
+:root[data-theme="dark"] .A{--acc:#4FD1B5;--accon:#0E1011}
+:root[data-theme="dark"] .B{--acc:#A3A6FF;--accon:#0E1011}
+
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.lockup{display:flex;align-items:center;gap:12px}
+.word{font-family:var(--font);font-weight:700;font-size:40px;letter-spacing:-.03em;line-height:1}
+.lockup.sm .word{font-size:22px}
+.fav{display:flex;gap:18px;align-items:center;margin-top:14px}
+.fav .tab{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px 8px 0 0;padding:6px 10px;background:var(--surface);font-size:13px;color:var(--ink)}
+
+/* simgeler */
+.icons{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-end}
+.ic{display:flex;flex-direction:column;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+
+/* palet */
+.pal{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.sw{border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px;background:var(--surface)}
+.sw i{display:block;height:48px;border-bottom:1px solid var(--line)}
+.sw span{display:block;padding:8px 10px;line-height:1.35}
+.sw b{display:block;font-weight:600}
+.sw code{color:var(--muted);font-size:13px}
+
+/* tip */
+.type{font-family:var(--font)}
+.type .t1{font-size:32px;font-weight:700;letter-spacing:-.025em;line-height:1.15}
+.type .t2{font-size:20px;font-weight:600;line-height:1.3;margin-top:6px}
+.type .t3{font-size:16px;font-weight:400;line-height:1.55;margin-top:6px}
+.type .t4{font-size:13px;font-weight:500;color:var(--muted);margin-top:6px;letter-spacing:.02em}
+
+/* mini UI */
+.ui{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;font-family:var(--font)}
+.ui .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
+.ui .bar .sp{flex:1}
+.ui .bar .st{font-weight:500;color:var(--muted);font-size:13px}
+.xfer{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.xfer:last-child{border-bottom:0}
+.xfer .f{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;color:var(--acc);flex:none}
+.xfer .m{flex:1;min-width:0}
+.xfer .m b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xfer .m small{display:block;font-size:13px;color:var(--muted)}
+.prog{height:4px;border-radius:2px;background:var(--line);margin-top:6px;overflow:hidden}
+.prog u{display:block;height:100%;background:var(--acc);text-decoration:none}
+.btn{font:600 13px var(--font);color:var(--accon);background:var(--acc);border:0;border-radius:8px;padding:8px 12px;min-height:36px}
+.slogan{font-family:var(--font);font-size:22px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+.slogan.tr{color:var(--muted);font-weight:500;font-size:18px;margin-top:6px}
+
+.rec{border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:24px;margin-top:16px}
+.rec li{margin-bottom:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- A: Halkalar. 24x24, çizgi 2px. Dış halka açık (yay), iç halka, merkez nokta -->
+    <symbol id="mA" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M20.2 8.2A9 9 0 1 0 21 12"/>
+      <circle cx="12" cy="12" r="4.6"/>
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+    </symbol>
+    <!-- B: Dalga/akış. Tek sürekli akış çizgisi + alt yankı -->
+    <symbol id="mB" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.5 9.5C5.5 3.5 9 3.5 12 9.5s6.5 6 9.5 0"/>
+      <path d="M2.5 17.5C5.5 12.5 9 12.5 12 17.5s6.5 5 9.5 0" opacity=".45"/>
+    </symbol>
+    <symbol id="doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Nabız: isim ve marka yönleri</h1>
+    <p class="lead">Kapı 2. Önce bir isim, sonra iki görsel yön. Hepsi tek vurgu rengi, düz yüzey, gölgesiz ve gradyansız. Seçimini yap, ben Figma ve koda taşırım.</p>
+  </div>
+  <button class="theme" id="tt" type="button">Tema: otomatik</button>
+</header>
+
+<h2 style="margin-top:32px">1. İsim adayları</h2>
+<p class="small">Alan adı: <code>dig NS</code> kaydı yoksa "muhtemelen boş" yazdım. Bu kesin değildir, satın almadan önce kayıt şirketinde doğrulanmalı. Kontrol tarihi 26 Kasım 2026.</p>
+<div class="names">
+<table>
+<thead><tr><th>Ad</th><th>Anlamı</th><th>Artı</th><th>Eksi</th><th>Alan adı (.com / .app)</th></tr></thead>
+<tbody>
+<tr class="pick"><td class="n" data-l="Ad">Nabız</td><td data-l="Anlamı">Türkçe "pulse": cihazların canlı durumu ve kalp atışı gibi süren bağlantı.</td><td data-l="Artı">Mevcut, ürünle uyumlu, hikâyesi hazır, kısa.</td><td data-l="Eksi">Küresel kitle "ı" harfini ve söylenişi bilmez. Yazımda "Nabiz" olur.</td><td data-l="Alan adı"><span class="tag">nabiz.com dolu</span><span class="tag">nabiz.app dolu</span><span class="tag ok">getnabiz.com / getnabiz.app muhtemelen boş</span></td></tr>
+<tr><td class="n" data-l="Ad">Halka</td><td data-l="Anlamı">Türkçe "halka, çember": cihazların birbirini kuşatan halkaları.</td><td data-l="Artı">Logoyla birebir (halkalar). İki hece, kolay okunur.</td><td data-l="Eksi">İngilizcede anlamsız. Türkiye'de "halka arz" çağrışımı. Çok yaygın bir kelime, arama sonucunda kaybolur.</td><td data-l="Alan adı"><span class="tag">halka.com dolu</span><span class="tag">halka.app dolu</span><span class="tag ok">gethalka.app muhtemelen boş</span></td></tr>
+<tr><td class="n" data-l="Ad">Nabzo</td><td data-l="Anlamı">Nabız'ın uydurma, uluslararası okunan kısa hali.</td><td data-l="Artı">Hikâye korunur, "ı" sorunu biter, aranabilir ve benzersiz.</td><td data-l="Eksi">Anlamı yalnız Türkçe bilenlere geçer. Biraz oyuncak marka sesi.</td><td data-l="Alan adı"><span class="tag ok">nabzo.com muhtemelen boş</span><span class="tag ok">nabzo.app muhtemelen boş</span></td></tr>
+<tr><td class="n" data-l="Ad">Concentri</td><td data-l="Anlamı">"Concentric": eşmerkezli. Cihazlar bir merkezin etrafında halkalar.</td><td data-l="Artı">Yörünge/halka fikrini her dilde taşır, ciddi ve premium duyulur.</td><td data-l="Eksi">Uzun, 4 hece. "Concentrix" adlı büyük bir şirketle karışabilir.</td><td data-l="Alan adı"><span class="tag">concentri.com dolu</span><span class="tag ok">concentri.app muhtemelen boş</span></td></tr>
+<tr><td class="n" data-l="Ad">Orrery</td><td data-l="Anlamı">Gezegenleri yörüngede gösteren mekanik model: cihazlar yörüngede.</td><td data-l="Artı">Güzel, nadir, Linear/Raycast tadında. Yörünge yönüne uyar.</td><td data-l="Eksi">Çoğu kişi kelimeyi bilmez. Telaffuz ve yazım zor.</td><td data-l="Alan adı"><span class="tag">orrery.com park</span><span class="tag">orrery.app dolu</span><span class="tag">getorrery.app dolu</span></td></tr>
+<tr><td class="n" data-l="Ad">Tessera</td><td data-l="Anlamı">Mozaikteki tek taş: her cihaz bütünün bir parçası.</td><td data-l="Artı">Ekosistem (parçalar bir bütün) hikâyesi. Zarif ses.</td><td data-l="Eksi">Mozaik ve kripto/üretim alanında çok kullanılıyor, çakışma riski yüksek.</td><td data-l="Alan adı"><span class="tag">tessera.com dolu</span><span class="tag">tessera.app dolu</span></td></tr>
+<tr><td class="n" data-l="Ad">Weavo</td><td data-l="Anlamı">"Weave", örgü: cihazlar tek dokuda.</td><td data-l="Artı">Kısa, sıcak, örgü/bağlantı yönü net.</td><td data-l="Eksi">"Weave", "Weavo" benzeri çok sayıda yazılım adı var. Sade değil, sıradan duyulur.</td><td data-l="Alan adı"><span class="tag">weavo.com dolu</span><span class="tag">weavo.app dolu</span></td></tr>
+<tr><td class="n" data-l="Ad">Nearo</td><td data-l="Anlamı">"Near" kökünden: yakındaki cihazlar.</td><td data-l="Artı">Yakınlık hemen anlaşılır, her dilde okunur, kısa.</td><td data-l="Eksi">Google Nearby ve benzeri adlarla karışır. Sadece yakınlık anlatır, "her ağdan" vaadi zayıf kalır.</td><td data-l="Alan adı"><span class="tag">nearo.com dolu</span><span class="tag">nearo.app dolu</span></td></tr>
+</tbody>
+</table>
+</div>
+<p class="small" style="margin-top:12px">Elenenler: Tandem (birden çok büyük marka), Halo ve Ripple (büyük marka), Ensemble (çok kullanılıyor), Tether (kripto), Kinly ve Pairo (alan adları dolu). Kısa ve temiz alan adı kalmadığı için "get" önekli adres en gerçekçi yol.</p>
+
+<h2>2. İki görsel yön</h2>
+<p class="lead">İki yönde de adı "Nabız" olarak gösterdim, böylece sadece görsel dil karşılaştırılır. İsim değişirse kelime kısmı değişir, işaret kalır.</p>
+
+<!-- ===================== A ===================== -->
+<section class="dir A" aria-labelledby="ha">
+  <div class="head"><h2 id="ha">A. Halkalar</h2><span class="small">Yazı tipi: Manrope</span></div>
+  <p class="lead">Mevcut Nabız halka göstergelerinden türer. Dışı açık bir halka, içinde ikinci halka ve merkezde bir nokta: "yakındaki cihazlar bir merkezde buluşur". Açıklık, dışarıya doğru yayılan sinyali ve dışarıdan gelen bağlantıyı anlatır.</p>
+  <div class="grid">
+    <div class="cell">
+      <h3>LOGO İŞARETİ</h3>
+      <div class="row">
+        <svg class="mark" width="112" height="112" role="img" aria-label="Halkalar işareti"><use href="#mA"/></svg>
+        <svg class="mark" width="48" height="48" aria-hidden="true"><use href="#mA"/></svg>
+      </div>
+      <div class="fav"><div class="tab"><svg class="mark" width="16" height="16" aria-hidden="true"><use href="#mA"/></svg>Nabız</div><span class="small">16px favicon</span></div>
+    </div>
+    <div class="cell">
+      <h3>İŞARET + KELİME</h3>
+      <div class="lockup"><svg class="mark" width="44" height="44" aria-hidden="true"><use href="#mA"/></svg><span class="word">Nabız</span></div>
+      <p class="small" style="margin-top:16px">Manrope Bold, harf aralığı -3%. Küçük "ı" noktasız olduğu için kelime temiz durur.</p>
+    </div>
+    <div class="cell span">
+      <h3>UYGULAMA SİMGESİ</h3>
+      <div class="icons">
+        <div class="ic">
+          <svg width="112" height="112" viewBox="0 0 100 100" role="img" aria-label="macOS simgesi"><rect x=".5" y=".5" width="99" height="99" rx="22.4" fill="var(--acc)" stroke="var(--line)"/><g transform="translate(26 26) scale(2)" color="var(--accon)"><use href="#mA" width="24" height="24"/></g></svg>macOS (squircle)
+        </div>
+        <div class="ic">
+          <svg width="112" height="112" viewBox="0 0 100 100" role="img" aria-label="Android adaptif simge"><circle cx="50" cy="50" r="49.5" fill="var(--acc)" stroke="var(--line)"/><g transform="translate(31 31) scale(1.58)" color="var(--accon)"><use href="#mA" width="24" height="24"/></g></svg>Android (adaptif, daire)
+        </div>
+        <div class="ic">
+          <svg width="56" height="56" viewBox="0 0 100 100" role="img" aria-label="Küçük simge"><rect x=".5" y=".5" width="99" height="99" rx="22.4" fill="var(--acc)" stroke="var(--line)"/><g transform="translate(24 24) scale(2.1)" color="var(--accon)"><use href="#mA" width="24" height="24"/></g></svg>Küçük boy
+        </div>
+        <div class="ic">
+          <svg width="56" height="56" viewBox="0 0 100 100" role="img" aria-label="Koyu simge"><rect x=".5" y=".5" width="99" height="99" rx="22.4" fill="#0E1011" stroke="#2A2E31"/><g transform="translate(24 24) scale(2.1)" color="#4FD1B5"><use href="#mA" width="24" height="24"/></g></svg>Koyu varyant
+        </div>
+      </div>
+    </div>
+    <div class="cell">
+      <h3>RENK PALETİ</h3>
+      <div class="pal">
+        <div class="sw"><i style="background:#F7F6F2"></i><span><b>Zemin</b><code>#F7F6F2</code></span></div>
+        <div class="sw"><i style="background:#16181A"></i><span><b>Mürekkep</b><code>#16181A</code></span></div>
+        <div class="sw"><i style="background:#0B7A66"></i><span><b>Vurgu</b><code>#0B7A66</code></span></div>
+        <div class="sw"><i style="background:#0E1011"></i><span><b>Koyu zemin</b><code>#0E1011</code></span></div>
+        <div class="sw"><i style="background:#4FD1B5"></i><span><b>Koyu vurgu</b><code>#4FD1B5</code></span></div>
+      </div>
+      <p class="small" style="margin-top:10px">Vurgu açık zeminde ~5:1, koyu zeminde ~10:1 kontrast verir.</p>
+    </div>
+    <div class="cell">
+      <h3>YAZI ÖLÇEĞİ</h3>
+      <div class="type">
+        <div class="t1">Dosyan, olduğu gibi.</div>
+        <div class="t2">Her cihazdan, her ağdan</div>
+        <div class="t3">Uçtan uca şifreli, orijinal kalite. Kimseye yükleme yok.</div>
+        <div class="t4">32 / 20 / 16 / 13 · Manrope 700, 600, 400, 500</div>
+      </div>
+    </div>
+    <div class="cell span">
+      <h3>ARAYÜZDE</h3>
+      <div class="ui">
+        <div class="bar"><svg class="mark" width="18" height="18" aria-hidden="true"><use href="#mA"/></svg>Nabız<span class="sp"></span><span class="st">2 cihaz yakında</span></div>
+        <div class="xfer"><div class="f"><svg width="18" height="18" aria-hidden="true"><use href="#doc"/></svg></div><div class="m"><b>IMG_2041.HEIC</b><small>Pixel 9 · 18,4 MB / 24 MB</small><div class="prog"><u style="width:76%"></u></div></div><button class="btn" type="button">Durdur</button></div>
+        <div class="xfer"><div class="f"><svg width="18" height="18" aria-hidden="true"><use href="#doc"/></svg></div><div class="m"><b>Sunum-v3.key</b><small>MacBook Air · Tamamlandı</small></div></div>
+      </div>
+    </div>
+    <div class="cell span">
+      <h3>SLOGAN</h3>
+      <div class="slogan">Everything you own, in orbit around you.</div>
+      <div class="slogan tr">Tüm cihazların, senin etrafında.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== B ===================== -->
+<section class="dir B" aria-labelledby="hb">
+  <div class="head"><h2 id="hb">B. Dalga / akış</h2><span class="small">Yazı tipi: Sora</span></div>
+  <p class="lead">Aktarımı ve ritmi anlatır. Sürekli akan bir dalga çizgisi hem "nabız" atışını hem de dosyanın cihazdan cihaza akışını çağrıştırır. Alttaki soluk ikinci çizgi yankıdır, yani ikinci cihaz. A'dan daha hareketli ve doğrudan "aktarım" odaklıdır.</p>
+  <div class="grid">
+    <div class="cell">
+      <h3>LOGO İŞARETİ</h3>
+      <div class="row">
+        <svg class="mark" width="112" height="112" role="img" aria-label="Dalga işareti"><use href="#mB"/></svg>
+        <svg class="mark" width="48" height="48" aria-hidden="true"><use href="#mB"/></svg>
+      </div>
+      <div class="fav"><div class="tab"><svg class="mark" width="16" height="16" aria-hidden="true"><use href="#mB"/></svg>Nabız</div><span class="small">16px favicon</span></div>
+    </div>
+    <div class="cell">
+      <h3>İŞARET + KELİME</h3>
+      <div class="lockup"><svg class="mark" width="44" height="44" aria-hidden="true"><use href="#mB"/></svg><span class="word">Nabız</span></div>
+      <p class="small" style="margin-top:16px">Sora SemiBold, geniş ve yuvarlak harfler. Daha teknik, Raycast'e yakın.</p>
+    </div>
+    <div class="cell span">
+      <h3>UYGULAMA SİMGESİ</h3>
+      <div class="icons">
+        <div class="ic">
+          <svg width="112" height="112" viewBox="0 0 100 100" role="img" aria-label="macOS simgesi"><rect x=".5" y=".5" width="99" height="99" rx="22.4" fill="var(--acc)" stroke="var(--line)"/><g transform="translate(26 26) scale(2)" color="var(--accon)"><use href="#mB" width="24" height="24"/></g></svg>macOS (squircle)
+        </div>
+        <div class="ic">
+          <svg width="112" height="112" viewBox="0 0 100 100" role="img" aria-label="Android adaptif simge"><circle cx="50" cy="50" r="49.5" fill="var(--acc)" stroke="var(--line)"/><g transform="translate(31 31) scale(1.58)" color="var(--accon)"><use href="#mB" width="24" height="24"/></g></svg>Android (adaptif, daire)
+        </div>
+        <div class="ic">
+          <svg width="56" height="56" viewBox="0 0 100 100" role="img" aria-label="Küçük simge"><rect x=".5" y=".5" width="99" height="99" rx="22.4" fill="var(--acc)" stroke="var(--line)"/><g transform="translate(24 24) scale(2.1)" color="var(--accon)"><use href="#mB" width="24" height="24"/></g></svg>Küçük boy
+        </div>
+        <div class="ic">
+          <svg width="56" height="56" viewBox="0 0 100 100" role="img" aria-label="Koyu simge"><rect x=".5" y=".5" width="99" height="99" rx="22.4" fill="#0E1011" stroke="#2A2E31"/><g transform="translate(24 24) scale(2.1)" color="#A3A6FF"><use href="#mB" width="24" height="24"/></g></svg>Koyu varyant
+        </div>
+      </div>
+    </div>
+    <div class="cell">
+      <h3>RENK PALETİ</h3>
+      <div class="pal">
+        <div class="sw"><i style="background:#F7F6F2"></i><span><b>Zemin</b><code>#F7F6F2</code></span></div>
+        <div class="sw"><i style="background:#16181A"></i><span><b>Mürekkep</b><code>#16181A</code></span></div>
+        <div class="sw"><i style="background:#4A4DD8"></i><span><b>Vurgu</b><code>#4A4DD8</code></span></div>
+        <div class="sw"><i style="background:#0E1011"></i><span><b>Koyu zemin</b><code>#0E1011</code></span></div>
+        <div class="sw"><i style="background:#A3A6FF"></i><span><b>Koyu vurgu</b><code>#A3A6FF</code></span></div>
+      </div>
+      <p class="small" style="margin-top:10px">Vurgu açık zeminde ~6:1, koyu zeminde ~8:1 kontrast verir.</p>
+    </div>
+    <div class="cell">
+      <h3>YAZI ÖLÇEĞİ</h3>
+      <div class="type">
+        <div class="t1">Dosyan, olduğu gibi.</div>
+        <div class="t2">Her cihazdan, her ağdan</div>
+        <div class="t3">Uçtan uca şifreli, orijinal kalite. Kimseye yükleme yok.</div>
+        <div class="t4">32 / 20 / 16 / 13 · Sora 700, 600, 400, 500</div>
+      </div>
+    </div>
+    <div class="cell span">
+      <h3>ARAYÜZDE</h3>
+      <div class="ui">
+        <div class="bar"><svg class="mark" width="18" height="18" aria-hidden="true"><use href="#mB"/></svg>Nabız<span class="sp"></span><span class="st">2 cihaz yakında</span></div>
+        <div class="xfer"><div class="f"><svg width="18" height="18" aria-hidden="true"><use href="#doc"/></svg></div><div class="m"><b>IMG_2041.HEIC</b><small>Pixel 9 · 18,4 MB / 24 MB</small><div class="prog"><u style="width:76%"></u></div></div><button class="btn" type="button">Durdur</button></div>
+        <div class="xfer"><div class="f"><svg width="18" height="18" aria-hidden="true"><use href="#doc"/></svg></div><div class="m"><b>Sunum-v3.key</b><small>MacBook Air · Tamamlandı</small></div></div>
+      </div>
+    </div>
+    <div class="cell span">
+      <h3>SLOGAN</h3>
+      <div class="slogan">Your devices, in rhythm.</div>
+      <div class="slogan tr">Cihazların, aynı ritimde.</div>
+    </div>
+  </div>
+</section>
+
+<h2>3. Önerim</h2>
+<div class="rec">
+  <p><b>İsim: Nabız (yazımda "Nabiz"), alan adı getnabiz.app. Yön: A, Halkalar.</b></p>
+  <ul>
+    <li><b>Hikâye zaten var.</b> Halkalar mevcut göstergelerden doğuyor, yeni bir marka dili icat etmek yerine ürünün kendi görüntüsü logoya dönüşüyor.</li>
+    <li><b>Premium ve sakin.</b> Halka bir çizgi ve bir nokta ile 16px'te okunuyor. Dalga (B) küçük boyda dalgalı bir çizgiye dönüp ayırt edilmesi zorlaşıyor ve enerjisi "sakin" kişiliğinden daha oynak.</li>
+    <li><b>Risk ve çıkış.</b> Ana risk adın "ı" harfi. Küresel lansmandan önce telaffuz testi yapılmalı. Tutmazsa Nabzo (iki alan adı da boş) aynı logoyla geçiş için en yakın yol. Yeşil-turkuaz vurgu da Signal ve LocalSend'in mavisinden ayrışır.</li>
+  </ul>
+</div>
+</div>
+
+<script>
+(function(){
+  var r=document.documentElement,b=document.getElementById('tt');
+  var modes=['auto','light','dark'],lab={auto:'otomatik',light:'açık',dark:'koyu'},i=0;
+  var s=null;try{s=localStorage.getItem('nabiz-theme')}catch(e){}
+  if(s&&modes.indexOf(s)>-1)i=modes.indexOf(s);
+  function ap(){var m=modes[i];if(m==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m);b.textContent='Tema: '+lab[m];try{localStorage.setItem('nabiz-theme',m)}catch(e){}}
+  b.addEventListener('click',function(){i=(i+1)%3;ap()});ap();
+})();
+</script>
+</body>
+</html>

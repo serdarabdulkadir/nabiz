@@ -1,5 +1,7 @@
 package com.nabiz.android.ui
 
+import com.nabiz.android.dil.Ceviri
+import com.nabiz.android.dil.t
 import java.util.Locale
 
 /** Gosterim bicimleri (saf, JVM birim testli). Okunamayan deger `--`. */
@@ -32,14 +34,14 @@ object Format {
         val h = sec % 86_400 / 3600
         val m = sec % 3600 / 60
         return when {
-            d > 0 -> "${d}g ${h}sa"
-            h > 0 -> "${h}sa ${m}dk"
-            else -> "${m}dk"
+            d > 0 -> t("%1\$sg %2\$ssa", d, h)
+            h > 0 -> t("%1\$ssa %2\$sdk", h, m)
+            else -> t("%1\$sdk", m)
         }
     }
 
     /** Saat:dakika (yerel). */
-    fun clock(ms: Long): String = java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(java.util.Date(ms))
+    fun clock(ms: Long): String = java.text.SimpleDateFormat("HH:mm", Ceviri.yerel).format(java.util.Date(ms))
 
     fun temp(c: Double): String = String.format(Locale.US, "%.1f°C", c)
 }

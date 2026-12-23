@@ -1,5 +1,6 @@
 package com.nabiz.android.ui
 
+import com.nabiz.android.dil.t
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -27,11 +28,12 @@ import com.nabiz.android.ui.theme.nabiz
 @Composable
 fun SparkTile(title: String, points: List<HistoryPoint>, color: Color, modifier: Modifier = Modifier) {
     val c = MaterialTheme.nabiz
+    GlassSurface(modifier) {
     Column(
-        modifier.background(c.card, RoundedCornerShape(NabizShape.tile)).padding(Space.lg),
+        Modifier.fillMaxWidth().padding(Space.lg),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Space.xs),
     ) {
-        Text(title.uppercase(java.util.Locale.forLanguageTag("tr")), style = NabizType.micro, color = c.textSecondary)
+        TileTitle(title)
         Canvas(Modifier.fillMaxWidth().height(48.dp)) {
             if (points.size < 2) return@Canvas
             val t0 = points.first().atMs
@@ -50,11 +52,12 @@ fun SparkTile(title: String, points: List<HistoryPoint>, color: Color, modifier:
             }
             val last = pos(points.last())
             fill.lineTo(last.x, size.height); fill.close()
-            drawPath(fill, color.copy(alpha = 0.15f))
+            drawPath(fill, color.copy(alpha = 0.10f))
             drawPath(line, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
-            drawCircle(c.card, 5.dp.toPx(), last)
+            drawCircle(c.bg, 5.dp.toPx(), last)
             drawCircle(color, 3.5.dp.toPx(), last)
         }
-        Text("Son 10 dk", style = NabizType.caption, color = c.textTertiary)
+        Text(t("Son 10 dk"), style = NabizType.caption, color = c.textTertiary)
+    }
     }
 }

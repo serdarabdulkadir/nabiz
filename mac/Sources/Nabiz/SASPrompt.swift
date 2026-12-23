@@ -7,10 +7,10 @@ import AppKit
 enum SASPrompt {
     private static var panel: NSPanel?
 
-    static func show(code: String) {
+    static func show(code: String, baglanti: Int) {
         hide()
         let view = SASPromptView(code: code, phoneName: PhoneModel.shared.phoneName) { accepted in
-            PhoneModel.shared.confirmSAS(accepted: accepted)
+            EsYonetici.shared.confirmSAS(accepted: accepted, baglanti: baglanti)
             hide()
         }
         .preferredColorScheme(.dark)
@@ -44,32 +44,35 @@ private struct SASPromptView: View {
     let decide: (Bool) -> Void
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: Space.md) {
             Image(systemName: "smartphone")
-                .font(.system(size: 26, weight: .regular))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 24, weight: .regular))
+                .foregroundStyle(Palette.accent)
+                .frame(width: 52, height: 52)
+                .background(Palette.accentSoft, in: Circle())
+                .accessibilityHidden(true)
             Text("Telefon eşleşmek istiyor")
-                .font(.system(size: 15, weight: .semibold))
+                .font(NabizFont.headline).foregroundStyle(Palette.text)
             Text(code.count == 6 ? "\(code.prefix(3)) \(code.suffix(3))" : code)
-                .font(.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
+                .font(NabizFont.code).kerning(6).foregroundStyle(Palette.text)
                 .accessibilityLabel("Kod \(code.map(String.init).joined(separator: " "))")
             Text("Telefonda aynı kod görünüyorsa onayla.")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-            HStack(spacing: 10) {
-                Button("Reddet") { decide(false) }
+                .font(.system(size: 13))
+                .foregroundStyle(Palette.textSecondary)
+            HStack(spacing: Space.sm) {
+                Button { decide(false) } label: { Text("Reddet").frame(maxWidth: .infinity) }
                     .keyboardShortcut(.cancelAction)
-                    .frame(maxWidth: .infinity)
-                Button("Onayla") { decide(true) }
+                    .buttonStyle(CapsuleButtonStyle(minHeight: 36, expand: true))
+                Button { decide(true) } label: { Text("Onayla").frame(maxWidth: .infinity) }
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
-                    .frame(maxWidth: .infinity)
+                    .buttonStyle(CapsuleButtonStyle(prominent: true, minHeight: 36, expand: true))
             }
-            .controlSize(.large)
+            .padding(.top, Space.xs)
         }
-        .padding(.horizontal, 22)
-        .padding(.top, 18)
-        .padding(.bottom, 20)
+        .padding(.horizontal, Space.xxl)
+        .padding(.top, Space.xl)
+        .padding(.bottom, Space.xl)
+        .tint(Palette.accent)
         .frame(width: 340)
     }
 }

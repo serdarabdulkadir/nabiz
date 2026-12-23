@@ -1,0 +1,6 @@
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-b8CkL6l5bW4kbRNioOBA52m/xLXW/E4Py2EmHbhn2YM=' 'sha256-Qb0JRgblAzkBFqwPsh8mwfqCly5mD5jw6DotE3QZ+ZQ='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self' wss://nabiz.nabiz-bulut-oda.workers.dev; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000

@@ -14,9 +14,7 @@ final class MacStateMonitor {
     func start() {
         guard !started else { return }
         started = true
-        if let d = CGSessionCopyCurrentDictionary() as? [String: Any] {
-            locked = (d["CGSSessionScreenIsLocked"] as? Bool) ?? false
-        }
+        oku()
         let dn = DistributedNotificationCenter.default()
         dn.addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.locked = true; self?.fire(false) }
@@ -29,13 +27,25 @@ final class MacStateMonitor {
             MainActor.assumeIsolated { self?.screenOff = true; self?.fire(false) }
         }
         ws.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.screenOff = false; self?.fire(false) }
+            MainActor.assumeIsolated { self?.screenOff = false; self?.okuKilit(); self?.fire(false) }
         }
         ws.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.fire(true) }
         }
         ws.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.screenOff = false; self?.fire(false) }
+            MainActor.assumeIsolated { self?.oku(); self?.fire(false) }
+        }
+    }
+
+    /// Acilista / uyanista gercek durum (bildirim kacmis olabilir): kilit CGSession'dan, ekran uykusu CGDisplayIsAsleep'ten.
+    private func oku() {
+        okuKilit()
+        screenOff = CGDisplayIsAsleep(CGMainDisplayID()) != 0
+    }
+
+    private func okuKilit() {
+        if let d = CGSessionCopyCurrentDictionary() as? [String: Any] {
+            locked = (d["CGSSessionScreenIsLocked"] as? Bool) ?? false
         }
     }
 

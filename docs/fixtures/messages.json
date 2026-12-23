@@ -472,27 +472,930 @@
         "t": "aktar.teklif",
         "aid": "6c1f0a52-3b7e-4c1d-9a55-2f0e8d7b4a11",
         "dosyalar": [
-          {"fid": 0, "ad": "IMG_4471.MOV", "boyut": 3650722201, "tur": "video/quicktime", "degisme": 1790000000},
-          {"fid": 1, "ad": "rapor.pdf", "boyut": 482113, "tur": "application/pdf"}
+          {
+            "fid": 0,
+            "ad": "IMG_4471.MOV",
+            "boyut": 3650722201,
+            "tur": "video/quicktime",
+            "degisme": 1790000000
+          },
+          {
+            "fid": 1,
+            "ad": "rapor.pdf",
+            "boyut": 482113,
+            "tur": "application/pdf"
+          }
         ],
         "toplam": 3651204314
       }
     },
     {
       "ad": "aktar-yanit-kabul",
-      "json": {"t": "aktar.yanit", "aid": "6c1f0a52-3b7e-4c1d-9a55-2f0e8d7b4a11", "kabul": true, "port": 51234}
+      "json": {
+        "t": "aktar.yanit",
+        "aid": "6c1f0a52-3b7e-4c1d-9a55-2f0e8d7b4a11",
+        "kabul": true,
+        "port": 51234
+      }
     },
     {
       "ad": "aktar-yanit-red",
-      "json": {"t": "aktar.yanit", "aid": "6c1f0a52-3b7e-4c1d-9a55-2f0e8d7b4a11", "kabul": false, "neden": "yer_yok"}
+      "json": {
+        "t": "aktar.yanit",
+        "aid": "6c1f0a52-3b7e-4c1d-9a55-2f0e8d7b4a11",
+        "kabul": false,
+        "neden": "yer_yok"
+      }
     },
     {
       "ad": "aktar-iptal",
-      "json": {"t": "aktar.iptal", "aid": "6c1f0a52-3b7e-4c1d-9a55-2f0e8d7b4a11"}
+      "json": {
+        "t": "aktar.iptal",
+        "aid": "6c1f0a52-3b7e-4c1d-9a55-2f0e8d7b4a11"
+      }
     },
     {
       "ad": "aktar-bitti",
-      "json": {"t": "aktar.bitti", "aid": "6c1f0a52-3b7e-4c1d-9a55-2f0e8d7b4a11", "sonuc": "hata", "hatali": [1]}
+      "json": {
+        "t": "aktar.bitti",
+        "aid": "6c1f0a52-3b7e-4c1d-9a55-2f0e8d7b4a11",
+        "sonuc": "hata",
+        "hatali": [
+          1
+        ]
+      }
+    },
+    {
+      "ad": "aktar-teklif-ekran",
+      "json": {
+        "t": "aktar.teklif",
+        "aid": "0b7d2f19-5a43-4e8c-8f10-6d2c9a3e7b52",
+        "dosyalar": [
+          {
+            "fid": 0,
+            "ad": "Screenshot 2026-11-26 at 14.03.11.png",
+            "boyut": 912345,
+            "tur": "image/png",
+            "degisme": 1790000100
+          }
+        ],
+        "toplam": 912345,
+        "oto": "ekran"
+      }
+    },
+    {
+      "ad": "pano-metin",
+      "json": {
+        "t": "pano",
+        "tur": "metin",
+        "metin": "Merhaba dünya",
+        "ts": 1790000200000
+      }
+    },
+    {
+      "ad": "pano-resim",
+      "json": {
+        "t": "pano",
+        "tur": "resim",
+        "resim": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+        "ts": 1790000201000
+      }
+    },
+    {
+      "ad": "link-ac",
+      "json": {
+        "t": "link.ac",
+        "url": "https://abdulkadir.dev/yol?x=1#a"
+      }
+    },
+    {
+      "ad": "bul",
+      "json": {
+        "t": "bul",
+        "sure": 30
+      }
+    },
+    {
+      "ad": "bul-sure-yok",
+      "json": {
+        "t": "bul"
+      }
+    },
+    {
+      "ad": "bul-dur",
+      "json": {
+        "t": "bul.dur"
+      }
+    },
+    {
+      "ad": "medya-durum",
+      "json": {
+        "t": "medya.durum",
+        "uygulama": "Spotify",
+        "baslik": "Şarkı",
+        "sanatci": "Sanatçı",
+        "caliyor": true,
+        "sureMs": 215000,
+        "konumMs": 42000,
+        "kapak": "/9j/4AAQSkZJRg=="
+      }
+    },
+    {
+      "ad": "medya-durum-bos",
+      "json": {
+        "t": "medya.durum"
+      }
+    },
+    {
+      "ad": "medya-komut",
+      "json": {
+        "t": "medya.komut",
+        "eylem": "sonraki"
+      }
+    },
+    {
+      "ad": "medya-komut-ses",
+      "json": {
+        "t": "medya.komut",
+        "eylem": "ses+"
+      }
+    },
+    {
+      "ad": "medya-durum-mac",
+      "json": {
+        "t": "medya.durum",
+        "caliyor": true,
+        "ses": 40,
+        "sessiz": false
+      }
+    },
+    {
+      "ad": "medya-komut-sessiz",
+      "json": {
+        "t": "medya.komut",
+        "eylem": "sessiz"
+      }
+    },
+    {
+      "ad": "dosya-liste",
+      "json": {
+        "t": "dosya.liste",
+        "id": 21,
+        "yol": "DCIM/Camera",
+        "ofset": 0,
+        "adet": 200
+      }
+    },
+    {
+      "ad": "dosya-liste-kok",
+      "json": {
+        "t": "dosya.liste",
+        "id": 22,
+        "yol": ""
+      }
+    },
+    {
+      "ad": "dosya-sayfa",
+      "json": {
+        "t": "dosya.sayfa",
+        "id": 21,
+        "yol": "DCIM/Camera",
+        "ofset": 0,
+        "toplam": 2,
+        "son": true,
+        "ogeler": [
+          {
+            "ad": "Eski",
+            "klasor": true,
+            "degisme": 1795000000
+          },
+          {
+            "ad": "IMG_0001.jpg",
+            "klasor": false,
+            "boyut": 3145728,
+            "degisme": 1795000100,
+            "tur": "image/jpeg"
+          }
+        ]
+      }
+    },
+    {
+      "ad": "dosya-iste",
+      "json": {
+        "t": "dosya.iste",
+        "id": 23,
+        "yollar": [
+          "DCIM/Camera/IMG_0001.jpg",
+          "Download/Belgeler"
+        ]
+      }
+    },
+    {
+      "ad": "dosya-kucuk-istek",
+      "json": {
+        "t": "dosya.kucuk",
+        "id": 24,
+        "yol": "DCIM/Camera/IMG_0001.jpg"
+      }
+    },
+    {
+      "ad": "dosya-kucuk-yanit",
+      "json": {
+        "t": "dosya.kucuk",
+        "id": 24,
+        "yol": "DCIM/Camera/IMG_0001.jpg",
+        "jpeg": "/9j/4AAQSkZJRg=="
+      }
+    },
+    {
+      "ad": "aktar-teklif-istek",
+      "json": {
+        "t": "aktar.teklif",
+        "aid": "5b1f7c2e-0a3d-4e6f-8a9b-1c2d3e4f5a6b",
+        "dosyalar": [
+          {
+            "fid": 0,
+            "ad": "IMG_0001.jpg",
+            "boyut": 3145728,
+            "tur": "image/jpeg",
+            "degisme": 1795000100
+          }
+        ],
+        "toplam": 3145728,
+        "oto": "istek"
+      }
+    },
+    {
+      "ad": "aktar-teklif-yedek",
+      "json": {
+        "t": "aktar.teklif",
+        "aid": "7c2d8e3f-1b4e-4f70-9bac-2d3e4f5a6b7c",
+        "dosyalar": [
+          {
+            "fid": 0,
+            "ad": "IMG_0001.jpg",
+            "boyut": 3145728,
+            "tur": "image/jpeg",
+            "degisme": 1795000100
+          },
+          {
+            "fid": 1,
+            "ad": "VID_0002.mp4",
+            "boyut": 20971520,
+            "tur": "video/mp4",
+            "degisme": 1795000200
+          }
+        ],
+        "toplam": 24117248,
+        "oto": "yedek"
+      }
+    },
+    {
+      "ad": "aktar-yanit-atla",
+      "json": {
+        "t": "aktar.yanit",
+        "aid": "7c2d8e3f-1b4e-4f70-9bac-2d3e4f5a6b7c",
+        "kabul": true,
+        "port": 47823,
+        "atla": [
+          0
+        ]
+      }
+    },
+    {
+      "ad": "yedek-durum",
+      "json": {
+        "t": "yedek.durum",
+        "bekleyen": 12,
+        "toplam": 340,
+        "son": 1795000300,
+        "calisiyor": true
+      }
+    },
+    {
+      "ad": "yedek-durum-ilk",
+      "json": {
+        "t": "yedek.durum",
+        "bekleyen": 0,
+        "toplam": 0,
+        "calisiyor": false
+      }
+    },
+    {
+      "ad": "sms-konusmalar",
+      "json": {
+        "t": "sms.konusmalar",
+        "id": 31,
+        "ofset": 0,
+        "adet": 50
+      }
+    },
+    {
+      "ad": "sms-konusma-sayfa",
+      "json": {
+        "t": "sms.konusmaSayfa",
+        "id": 31,
+        "ofset": 0,
+        "toplam": 2,
+        "son": true,
+        "konusmalar": [
+          {
+            "kid": "12",
+            "numara": "+905551112233",
+            "kisiAdi": "Ayşe",
+            "son": "Akşam görüşürüz",
+            "zaman": 1795000400,
+            "okunmamis": 1
+          },
+          {
+            "kid": "15",
+            "numara": "4040",
+            "son": "Kodunuz 123456",
+            "zaman": 1795000000,
+            "okunmamis": 0
+          }
+        ]
+      }
+    },
+    {
+      "ad": "sms-mesajlar",
+      "json": {
+        "t": "sms.mesajlar",
+        "id": 32,
+        "kid": "12",
+        "once": 1795000400,
+        "adet": 50
+      }
+    },
+    {
+      "ad": "sms-mesaj-sayfa",
+      "json": {
+        "t": "sms.mesajSayfa",
+        "id": 32,
+        "kid": "12",
+        "son": false,
+        "mesajlar": [
+          {
+            "mid": "901",
+            "gelen": true,
+            "metin": "Akşam görüşürüz",
+            "zaman": 1795000400
+          },
+          {
+            "mid": "900",
+            "gelen": false,
+            "metin": "Tamam",
+            "zaman": 1795000300,
+            "durum": "gonderildi"
+          }
+        ]
+      }
+    },
+    {
+      "ad": "sms-gelen",
+      "json": {
+        "t": "sms.gelen",
+        "kid": "12",
+        "numara": "+905551112233",
+        "kisiAdi": "Ayşe",
+        "mesaj": {
+          "mid": "902",
+          "gelen": true,
+          "metin": "Geldin mi?",
+          "zaman": 1795000500
+        }
+      }
+    },
+    {
+      "ad": "sms-gonder",
+      "json": {
+        "t": "sms.gonder",
+        "id": 33,
+        "istekId": "g-1",
+        "numara": "+905551112233",
+        "metin": "Yoldayım"
+      }
+    },
+    {
+      "ad": "sms-sonuc",
+      "json": {
+        "t": "sms.sonuc",
+        "id": 33,
+        "istekId": "g-1",
+        "durum": "gonderildi",
+        "mid": "903"
+      }
+    },
+    {
+      "ad": "sms-sonuc-basarisiz",
+      "json": {
+        "t": "sms.sonuc",
+        "istekId": "g-2",
+        "durum": "basarisiz"
+      }
+    },
+    {
+      "ad": "stats-mac-sensor",
+      "json": {
+        "t": "stats",
+        "snap": {
+          "ts": 1795000010,
+          "sensor": {
+            "sicaklik": 71.5,
+            "fanRpm": [
+              2100
+            ],
+            "gucW": 8.4
+          }
+        }
+      }
+    },
+    {
+      "ad": "stats-mac-sensorsuz",
+      "json": {
+        "t": "stats",
+        "snap": {
+          "ts": 1795000011,
+          "gpu": 12,
+          "uptime": 86400
+        }
+      }
+    },
+    {
+      "ad": "tel-cmd-kilitle",
+      "json": {
+        "t": "tel.cmd",
+        "id": 40,
+        "eylem": "kilitle"
+      }
+    },
+    {
+      "ad": "tel-cmd-sessiz",
+      "json": {
+        "t": "tel.cmd",
+        "eylem": "sessiz"
+      }
+    },
+    {
+      "ad": "tel-cmd-result-tamam",
+      "json": {
+        "t": "tel.cmd.result",
+        "id": 40,
+        "eylem": "kilitle",
+        "sonuc": "tamam"
+      }
+    },
+    {
+      "ad": "tel-cmd-result-izin-yok",
+      "json": {
+        "t": "tel.cmd.result",
+        "id": 41,
+        "eylem": "kilitle",
+        "sonuc": "izin_yok"
+      }
+    },
+    {
+      "ad": "tel-state",
+      "json": {
+        "t": "tel.state",
+        "kilitli": true,
+        "ekranAcik": false,
+        "zilModu": "titresim"
+      }
+    },
+    {
+      "ad": "kamera-ac",
+      "json": {
+        "t": "kamera.ac",
+        "lens": "arka",
+        "boy": 1080,
+        "fps": 30
+      }
+    },
+    {
+      "ad": "kamera-durum-acik",
+      "json": {
+        "t": "kamera.durum",
+        "acik": true,
+        "lens": "arka",
+        "boy": 1080,
+        "fps": 30,
+        "port": 47823
+      }
+    },
+    {
+      "ad": "kamera-durum-izin-yok",
+      "json": {
+        "t": "kamera.durum",
+        "acik": false,
+        "hata": "izin_yok"
+      }
+    },
+    {
+      "ad": "kamera-ayar",
+      "json": {
+        "t": "kamera.ayar",
+        "lens": "on",
+        "zoom": 2.5,
+        "fener": true,
+        "odak": {
+          "x": 0.25,
+          "y": 0.75
+        }
+      }
+    },
+    {
+      "ad": "kamera-ayar-zoom",
+      "json": {
+        "t": "kamera.ayar",
+        "zoom": 1.5
+      }
+    },
+    {
+      "ad": "kamera-kapat",
+      "json": {
+        "t": "kamera.kapat"
+      }
+    },
+    {
+      "ad": "kamera-foto",
+      "json": {
+        "t": "kamera.foto",
+        "istekId": "3f6a1c2e-8b4d-4e9f-a1b2-c3d4e5f60718"
+      }
+    },
+    {
+      "ad": "tara-iste",
+      "json": {
+        "t": "tara.iste"
+      }
+    },
+    {
+      "ad": "kumanda-fare",
+      "json": {
+        "t": "kumanda.fare",
+        "dx": 12.5,
+        "dy": -3.25
+      }
+    },
+    {
+      "ad": "kumanda-tik-sol",
+      "json": {
+        "t": "kumanda.tik",
+        "tus": "sol"
+      }
+    },
+    {
+      "ad": "kumanda-tik-cift",
+      "json": {
+        "t": "kumanda.tik",
+        "tus": "sol",
+        "cift": true
+      }
+    },
+    {
+      "ad": "kumanda-tik-surukle",
+      "json": {
+        "t": "kumanda.tik",
+        "tus": "sol",
+        "basili": true
+      }
+    },
+    {
+      "ad": "kumanda-kaydir",
+      "json": {
+        "t": "kumanda.kaydir",
+        "dx": 0,
+        "dy": -40
+      }
+    },
+    {
+      "ad": "kumanda-klavye-metin",
+      "json": {
+        "t": "kumanda.klavye",
+        "metin": "Merhaba dünya"
+      }
+    },
+    {
+      "ad": "kumanda-klavye-tus",
+      "json": {
+        "t": "kumanda.klavye",
+        "tus": "sol",
+        "ek": [
+          "cmd",
+          "shift"
+        ]
+      }
+    },
+    {
+      "ad": "kumanda-durum",
+      "json": {
+        "t": "kumanda.durum",
+        "izin": false
+      }
+    },
+    {
+      "ad": "kumanda-mutlak-tik",
+      "json": {
+        "t": "kumanda.mutlak",
+        "x": 0.5,
+        "y": 0.25,
+        "tik": "sol"
+      }
+    },
+    {
+      "ad": "kumanda-mutlak-sag",
+      "json": {
+        "t": "kumanda.mutlak",
+        "x": 0.75,
+        "y": 0.5,
+        "tik": "sag"
+      }
+    },
+    {
+      "ad": "kumanda-mutlak-surukle",
+      "json": {
+        "t": "kumanda.mutlak",
+        "x": 0.125,
+        "y": 0.875,
+        "basili": true
+      }
+    },
+    {
+      "ad": "kumanda-mutlak-tasi",
+      "json": {
+        "t": "kumanda.mutlak",
+        "x": 0.3,
+        "y": 0.6
+      }
+    },
+    {
+      "ad": "mac-notif",
+      "json": {
+        "t": "mac.notif",
+        "anahtar": "4812",
+        "uygulama": "Mesajlar",
+        "paket": "com.apple.MobileSMS",
+        "baslik": "Ayşe",
+        "alt": "iMessage",
+        "metin": "Akşam geliyor musun?",
+        "zaman": 1795000000
+      }
+    },
+    {
+      "ad": "mac-notif-yalniz-baslik",
+      "json": {
+        "t": "mac.notif",
+        "anahtar": "4813",
+        "uygulama": "Takvim",
+        "paket": "com.apple.iCal",
+        "baslik": "Toplantı 10 dk sonra",
+        "zaman": 1795000060
+      }
+    },
+    {
+      "ad": "macdosya-liste",
+      "json": {
+        "t": "macdosya.liste",
+        "id": 61,
+        "yol": "Documents/Projeler",
+        "ofset": 0,
+        "adet": 200
+      }
+    },
+    {
+      "ad": "macdosya-liste-kok",
+      "json": {
+        "t": "macdosya.liste",
+        "id": 62,
+        "yol": ""
+      }
+    },
+    {
+      "ad": "macdosya-sayfa",
+      "json": {
+        "t": "macdosya.sayfa",
+        "id": 61,
+        "yol": "Documents/Projeler",
+        "ofset": 0,
+        "toplam": 2,
+        "son": true,
+        "ogeler": [
+          {
+            "ad": "Nabız",
+            "klasor": true,
+            "degisme": 1795000000
+          },
+          {
+            "ad": "rapor.pdf",
+            "klasor": false,
+            "boyut": 482113,
+            "degisme": 1794990000,
+            "tur": "application/pdf"
+          }
+        ]
+      }
+    },
+    {
+      "ad": "macdosya-iste",
+      "json": {
+        "t": "macdosya.iste",
+        "yollar": [
+          "Documents/Projeler/rapor.pdf",
+          "Pictures/Tatil"
+        ]
+      }
+    },
+    {
+      "ad": "macdosya-kucuk-istek",
+      "json": {
+        "t": "macdosya.kucuk",
+        "yol": "Pictures/Tatil/deniz.jpg"
+      }
+    },
+    {
+      "ad": "macdosya-kucuk-yanit",
+      "json": {
+        "t": "macdosya.kucuk",
+        "yol": "Pictures/Tatil/deniz.jpg",
+        "jpeg": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//"
+      }
+    },
+    {
+      "ad": "macdosya-onizle",
+      "json": {
+        "t": "macdosya.onizle",
+        "id": 63,
+        "yol": "Pictures/Tatil/deniz.jpg",
+        "en": 2048
+      }
+    },
+    {
+      "ad": "macdosya-onizleme",
+      "json": {
+        "t": "macdosya.onizleme",
+        "id": 63,
+        "yol": "Pictures/Tatil/deniz.jpg",
+        "jpeg": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//",
+        "w": 2048,
+        "h": 1536,
+        "tur": "image/jpeg"
+      }
+    },
+    {
+      "ad": "macdosya-onizleme-pdf",
+      "json": {
+        "t": "macdosya.onizleme",
+        "id": 64,
+        "yol": "Documents/Projeler/rapor.pdf",
+        "jpeg": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//",
+        "w": 1448,
+        "h": 2048,
+        "tur": "application/pdf",
+        "sayfa": 12
+      }
+    },
+    {
+      "ad": "macdosya-onizle-desteklenmiyor",
+      "json": {
+        "t": "error",
+        "id": 65,
+        "kod": "desteklenmiyor"
+      }
+    },
+    {
+      "ad": "macdosya-izin-yok",
+      "json": {
+        "t": "error",
+        "id": 61,
+        "kod": "izin_yok",
+        "mesaj": "macdosya"
+      }
+    },
+    {
+      "ad": "macdosya-yol-gecersiz",
+      "json": {
+        "t": "error",
+        "id": 63,
+        "kod": "yol_gecersiz"
+      }
+    },
+    {
+      "ad": "ekran-iste",
+      "json": {
+        "t": "ekran.iste",
+        "id": 71,
+        "en": 1280,
+        "kalite": 0.7
+      }
+    },
+    {
+      "ad": "ekran-iste-varsayilan",
+      "json": {
+        "t": "ekran.iste",
+        "id": 72
+      }
+    },
+    {
+      "ad": "ekran-goruntu",
+      "json": {
+        "t": "ekran.goruntu",
+        "id": 71,
+        "jpeg": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//",
+        "w": 1280,
+        "h": 800,
+        "zaman": 1795000100
+      }
+    },
+    {
+      "ad": "ekran-izin-yok",
+      "json": {
+        "t": "error",
+        "id": 71,
+        "kod": "izin_yok",
+        "mesaj": "ekran"
+      }
+    },
+    {
+      "ad": "konum-iste",
+      "json": {
+        "t": "konum.iste",
+        "id": 81
+      }
+    },
+    {
+      "ad": "konum",
+      "json": {
+        "t": "konum",
+        "id": 81,
+        "lat": 41.0082,
+        "lon": 28.9784,
+        "dogruluk": 12.5,
+        "zaman": 1795000200,
+        "pil": 64
+      }
+    },
+    {
+      "ad": "konum-pilsiz",
+      "json": {
+        "t": "konum",
+        "lat": 39.9334,
+        "lon": 32.8597,
+        "dogruluk": 30,
+        "zaman": 1795000300
+      }
+    },
+    {
+      "ad": "konum-izin-yok",
+      "json": {
+        "t": "error",
+        "id": 81,
+        "kod": "izin_yok",
+        "mesaj": "konum"
+      }
+    },
+    {
+      "ad": "esles-qr",
+      "json": {
+        "t": "esles.qr",
+        "kanit": "bU2RpUM4Kk1wLm4NQijU1TR61Zy-DonmLE_xH7Uw1kg"
+      }
+    },
+    {
+      "ad": "esles-tamam",
+      "json": {
+        "t": "esles.tamam"
+      }
+    },
+    {
+      "ad": "esles-unut",
+      "json": {
+        "t": "esles.unut"
+      }
+    },
+    {
+      "ad": "hello-ozellikler",
+      "json": {
+        "t": "hello",
+        "ad": "Ofis Windows",
+        "surum": "0.4.0",
+        "protokol": 1,
+        "cihazId": "b7e4d1c2-0000-4000-8000-000000000001",
+        "platform": "windows",
+        "ozellikler": [
+          "durum",
+          "pano",
+          "link",
+          "aktar"
+        ]
+      }
+    },
+    {
+      "ad": "esles-red",
+      "json": {
+        "t": "error",
+        "kod": "esles_red"
+      }
     }
   ],
   "hs": {

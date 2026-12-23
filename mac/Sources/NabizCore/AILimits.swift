@@ -67,57 +67,60 @@ public enum AIProviderState: Equatable, Sendable { case loading, ok, needsLogin,
 /// Sağlayıcı getiricilerinin ortak hataları.
 public enum AIFetchError: Error, Equatable, Sendable {
     case notInstalled, needsPermission, expired, needsLogin, badResponse
+    /// Kullanici bu aracin oturum kaydini okumaya henuz izin vermedi (AIConsent).
+    case needsConsent
     case http(Int)
     case offline
 }
 
 /// Veri alınamadığında kartın altında görünen ipucu: neden + tek düzeltme.
 public struct AIIssue: Equatable, Sendable {
-    public enum Action: Equatable, Sendable { case login, retry, allowKeychain, openApp(String) }
+    public enum Action: Equatable, Sendable { case login, retry, allowKeychain, openApp(String), consent }
     public let text: String
     public let action: Action?
     public init(text: String, action: Action?) { self.text = text; self.action = action }
 
     public var actionTitle: String? {
         switch action {
-        case .login: "Giriş yap"
-        case .retry: "Tekrar dene"
-        case .allowKeychain: "İzin ver"
-        case .openApp(let n): "\(n)'u aç"
+        case .login: String(localized: "Giriş yap")
+        case .retry: String(localized: "Tekrar dene")
+        case .allowKeychain, .consent: String(localized: "İzin ver")
+        case .openApp(let n): String(localized: "\(n)'u aç")
         case nil: nil
         }
     }
 
-    public static let offline = AIIssue(text: "İnternet bağlantısı yok. Bağlantı gelince kendiliğinden yenilenir.", action: nil)
+    public static let offline = AIIssue(text: String(localized: "İnternet bağlantısı yok. Bağlantı gelince kendiliğinden yenilenir."), action: nil)
 
     public static func from(_ error: AIFetchError, provider: AIProviderID, cursorInstalled: Bool = true) -> AIIssue {
         let name = provider.name
         switch error {
         case .offline: return .offline
-        case .notInstalled: return AIIssue(text: "\(name) bu Mac'te bulunamadı.", action: nil)
+        case .needsConsent: return AIIssue(text: AIConsent.explanation(provider), action: .consent)
+        case .notInstalled: return AIIssue(text: String(localized: "\(name) bu Mac'te bulunamadı."), action: nil)
         case .needsPermission:
-            return AIIssue(text: "Claude Code oturumunu okumak için macOS bir kez Mac parolanı isteyecek. Her Zaman İzin Ver'i seç.",
+            return AIIssue(text: String(localized: "Claude Code oturumunu okumak için macOS bir kez Mac parolanı isteyecek. Her Zaman İzin Ver'i seç."),
                            action: .allowKeychain)
         case .expired:
             switch provider {
-            case .cursor: return AIIssue(text: "Cursor oturumunun süresi dolmuş. Cursor'u bir kez açman yeterli.", action: .openApp("Cursor"))
+            case .cursor: return AIIssue(text: String(localized: "Cursor oturumunun süresi dolmuş. Cursor'u bir kez açman yeterli."), action: .openApp("Cursor"))
             case .claude:
-                return AIIssue(text: "Claude Code oturumunun süresi dolmuş. Bir kez giriş yap; bağlantıyı bundan sonra uygulama kendisi yeniler.",
+                return AIIssue(text: String(localized: "Claude Code oturumunun süresi dolmuş. Bir kez giriş yap; bağlantıyı bundan sonra uygulama kendisi yeniler."),
                                action: .login)
-            case .codex: return AIIssue(text: "Codex oturumunun süresi dolmuş.", action: .retry)
+            case .codex: return AIIssue(text: String(localized: "Codex oturumunun süresi dolmuş."), action: .retry)
             }
         case .needsLogin:
             switch provider {
-            case .claude, .codex: return AIIssue(text: "\(name) bağlı değil. Bir kez giriş yapman yeterli.", action: .login)
+            case .claude, .codex: return AIIssue(text: String(localized: "\(name) bağlı değil. Bir kez giriş yapman yeterli."), action: .login)
             case .cursor:
                 return cursorInstalled
-                    ? AIIssue(text: "Cursor'da oturum açık değil. Cursor'u açıp giriş yap.", action: .openApp("Cursor"))
-                    : AIIssue(text: "Cursor oturumu yok. cursor.com hesabınla giriş yap.", action: .login)
+                    ? AIIssue(text: String(localized: "Cursor'da oturum açık değil. Cursor'u açıp giriş yap."), action: .openApp("Cursor"))
+                    : AIIssue(text: String(localized: "Cursor oturumu yok. cursor.com hesabınla giriş yap."), action: .login)
             }
         case .http(let code):
-            return AIIssue(text: "\(name) şu an yanıt vermiyor (HTTP \(code)). Birazdan tekrar denenecek.", action: .retry)
+            return AIIssue(text: String(localized: "\(name) şu an yanıt vermiyor (HTTP \(code)). Birazdan tekrar denenecek."), action: .retry)
         case .badResponse:
-            return AIIssue(text: "\(name) verisi okunamadı. Birazdan tekrar denenecek.", action: .retry)
+            return AIIssue(text: String(localized: "\(name) verisi okunamadı. Birazdan tekrar denenecek."), action: .retry)
         }
     }
 }
@@ -236,25 +239,25 @@ public enum AIText {
     public static func countdown(_ seconds: TimeInterval) -> String {
         let total = max(Int(seconds), 0)
         let d = total / 86_400, h = (total % 86_400) / 3600, m = (total % 3600) / 60
-        if d > 0 { return "\(d) g \(h) sa" }
-        if h > 0 { return "\(h) sa \(m) dk" }
-        return "\(m) dk"
+        if d > 0 { return String(localized: "\(d) g \(h) sa") }
+        if h > 0 { return String(localized: "\(h) sa \(m) dk") }
+        return String(localized: "\(m) dk")
     }
 
     /// "2 saatte", "40 dakikada", "3 günde"
     public static func within(_ seconds: TimeInterval) -> String {
         let total = max(Int(seconds), 0)
-        if total >= 86_400 { return "\(total / 86_400) günde" }
-        if total >= 3600 { return "\(total / 3600) saatte" }
-        return "\(max(total / 60, 1)) dakikada"
+        if total >= 86_400 { return String(localized: "\(total / 86_400) günde") }
+        if total >= 3600 { return String(localized: "\(total / 3600) saatte") }
+        return String(localized: "\(max(total / 60, 1)) dakikada")
     }
 
     /// Sadece en büyük birim: "12 sa", "3 g", "40 dk"
     public static func short(_ seconds: TimeInterval) -> String {
         let total = max(Int(seconds), 0)
-        if total >= 86_400 { return "\(total / 86_400) g" }
-        if total >= 3600 { return "\(total / 3600) sa" }
-        return "\(max(total / 60, 1)) dk"
+        if total >= 86_400 { return String(localized: "\(total / 86_400) g") }
+        if total >= 3600 { return String(localized: "\(total / 3600) sa") }
+        return String(localized: "\(max(total / 60, 1)) dk")
     }
 }
 

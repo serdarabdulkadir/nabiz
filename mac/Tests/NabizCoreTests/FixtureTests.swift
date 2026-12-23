@@ -62,12 +62,12 @@ private func hex(_ d: Data) -> String { d.map { String(format: "%02x", $0) }.joi
     let hs = try JSONDecoder().decode(PeerHandshake.self, from: data)
     #expect(hs.t == "hs" && hs.v == 1 && hs.rol == "mac" && hs.ad == "MacBook Air")
     #expect(Data(base64Encoded: hs.pub)?.count == 65)
-    #expect(Data(base64Encoded: hs.nonce)?.count == PeerCrypto.nonceLength)
+    #expect(Data(base64Encoded: hs.nonce ?? "")?.count == PeerCrypto.nonceLength)
     // Mac'in vektordeki acik anahtari ile ayni.
     let v = try loadJSON("vectors.json")
     let kdf = try #require(v["kdf"] as? [String: String])
     #expect(hex(Data(base64Encoded: hs.pub)!) == kdf["macPub"])
-    #expect(hex(Data(base64Encoded: hs.nonce)!) == kdf["macNonce"])
+    #expect(hex(Data(base64Encoded: hs.nonce ?? "")!) == kdf["macNonce"])
     // Yeniden kodlama (JSONEncoder sirali) ayni nesne.
     let e = JSONEncoder(); e.outputFormatting = [.sortedKeys]
     let again = try e.encode(hs)
@@ -138,4 +138,37 @@ private func hex(_ d: Data) -> String { d.map { String(format: "%02x", $0) }.joi
         #expect(env.message == .aiSync(zorla: zorla))
         #expect(env.message.type == "ai.sync")
     }
+}
+
+@Test func cihazSirasiVakalari() throws {
+    let v = try loadJSON("vectors.json")
+    let vakalar = try #require((v["cihazSirasi"] as? [String: Any])?["vakalar"] as? [[String: Any]])
+    #expect(vakalar.count >= 4)
+    for x in vakalar {
+        let a = x["a"] as! String, b = x["b"] as! String
+        #expect(CihazSirasi.benDinlerim(benim: a, karsi: b) == (x["kucukDinler"] as! Bool), "\(a) / \(b)")
+    }
+    #expect(CihazSirasi.benDinlerim(benim: "aa", karsi: "AA") == false)
+}
+
+@Test func bilgisayarOdasiAnahtarSirasi() throws {
+    let v = try loadJSON("vectors.json")
+    let o = try #require(v["bilgisayarOdasi"] as? [String: Any])
+    let a = o["cihazA"] as! String, b = o["cihazB"] as! String
+    #expect(CihazSirasi.benDinlerim(benim: b, karsi: a))
+    let macPub = unhex(o["pubB"] as! String), telPub = unhex(o["pubA"] as! String)
+    #expect(hex(macPub + telPub) == o["info"] as? String)
+    let kdf = try #require(v["kdf"] as? [String: Any])
+    let ozel = try PeerIdentity(rawPrivateKey: unhex(kdf["macPriv"] as! String))
+    let oda = try UzakOdaKimlik.turet(ozel: ozel, karsiPub: macPub, macPub: macPub, telefonPub: telPub)
+    #expect(oda.odaId == o["odaId"] as? String)
+    #expect(oda.hostToken == o["hostToken"] as? String)
+}
+
+@Test func helloOzelliklerOpsiyonelVeEslesUnut() throws {
+    let yok = try PeerCodec.encode(PeerEnvelope(.hello(PeerHello(ad: "T", surum: "1", cihazId: "i", platform: "android"))))
+    #expect(!String(decoding: yok, as: UTF8.self).contains("ozellikler"))
+    let var_ = PeerEnvelope(.hello(PeerHello(ad: "PC", surum: "1", cihazId: "i", platform: "windows", ozellikler: ["durum", "aktar"])))
+    #expect(try PeerCodec.decode(PeerCodec.encode(var_)).message == var_.message)
+    #expect(try PeerCodec.decode(Data(#"{"t":"esles.unut"}"#.utf8)).message == .eslesUnut)
 }

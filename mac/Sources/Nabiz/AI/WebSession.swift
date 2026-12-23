@@ -60,7 +60,7 @@ final class WebSession: NSObject, NSWindowDelegate, WKUIDelegate {
         popup.uiDelegate = self
         let window = NSWindow(contentRect: popup.frame, styleMask: [.titled, .closable, .resizable],
                               backing: .buffered, defer: false)
-        window.title = "Giriş"
+        window.title = String(localized: "Giriş")
         window.isReleasedWhenClosed = false
         window.contentView = popup
         if let parent = loginWindow { window.setFrameTopLeftPoint(NSPoint(x: parent.frame.midX - size.width / 2, y: parent.frame.maxY - 40)) }
@@ -235,7 +235,7 @@ final class WebSession: NSObject, NSWindowDelegate, WKUIDelegate {
             w.center()
             loginWindow = w
         }
-        loginWindow?.title = title ?? "\(provider.webHost) girişi · Nabız"
+        loginWindow?.title = title ?? String(localized: "\(provider.webHost) girişi · Nabız")
         banner.done = false
         loginOpen = true
         webView.load(URLRequest(url: loginURL))
@@ -285,20 +285,20 @@ private struct LoginBanner: View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: state.done ? "checkmark.circle.fill" : "lock.shield")
                 .font(.system(size: 22))
-                .foregroundStyle(state.done ? Color.green : Color.accentColor)
+                .foregroundStyle(state.done ? Palette.success : Palette.accent)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 if state.done {
-                    Text("Giriş tamam").font(.headline)
-                    Text("Limitlerin geliyor, pencere kapanıyor…").foregroundStyle(.secondary)
+                    Text("Giriş tamam").font(NabizFont.headline)
+                    Text("Limitlerin geliyor, pencere kapanıyor…").foregroundStyle(Palette.textSecondary)
                 } else {
-                    Text("Bu pencere tarayıcından ayrı").font(.headline)
+                    Text("Bu pencere tarayıcından ayrı").font(NabizFont.headline)
                     Text("Chrome ya da Safari'deki girişin ve kayıtlı şifrelerin burada görünmez. \(host) hesabına bir kez giriş yapman yeter: oturum hatırlanır, giriş bitince pencere kendiliğinden kapanır.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .font(.callout)
+            .font(.system(size: 13))
             Spacer(minLength: 8)
             if !state.done {
                 Button("Kapat", action: close).controlSize(.regular)

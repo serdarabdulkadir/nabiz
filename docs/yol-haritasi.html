@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nabız yol haritası</title>
+<style>
+/* VOICE work: a product roadmap read like an Apple keynote slide, calm and decisive
+   IDEA a value/effort map: every idea placed by how much it changes a day vs how long it takes
+   PICTURE the map itself, large, dots labelled, the "do first" corner tinted
+   COLOUR Nabız tokens: near-black / white ground, system blue accent, green for done
+   TYPE system SF stack
+   LAYOUT title + verdict, map left with the ranked list right; then three release cards and the list of what already exists */
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f7,#000);--ink:light-dark(#1d1d1f,#f5f5f7);--sub:light-dark(#6e6e73,#a1a1a6);--card:light-dark(#fff,#1c1c1e);--line:light-dark(#d2d2d7,#38383a);--blue:#0a84ff;--bluet:light-dark(#0066cc,#4da3ff);--green:light-dark(#1f7a35,#30d158);--zone:light-dark(#e8f1ff,#0d2340)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font:700 clamp(32px,4.6vw,50px)/1.05 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.025em;margin:0 0 12px;text-wrap:balance}
+h2{font:700 clamp(24px,2.8vw,32px)/1.1 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+h3{font-size:22px;margin:0 0 4px}
+.lead{font-size:clamp(17px,1.9vw,20px);color:var(--sub);max-width:66ch;margin:0}
+.lead b{color:var(--ink)}
+.small{font-size:14px;color:var(--sub)}
+.top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;margin-top:28px;align-items:start}
+.fig{position:relative;height:460px;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px -apple-system,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.fig .ax{fill:var(--sub);font-size:13px}
+ol.rank{margin:0;padding:0;list-style:none;counter-reset:r}
+ol.rank li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);counter-increment:r;align-items:baseline}
+ol.rank li::before{content:counter(r);font-weight:700;color:var(--bluet);font-variant-numeric:tabular-nums}
+ol.rank b{font-weight:600}
+ol.rank span.d{display:block;font-size:14px;color:var(--sub)}
+.tag{font-size:13px;font-weight:600;white-space:nowrap;border-radius:99px;padding:4px 12px;background:var(--zone);color:var(--bluet)}
+.alt{background:var(--card)}
+.rel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.r{border:1px solid var(--line);border-radius:20px;padding:20px;background:var(--bg)}
+.r .v{font-size:13px;font-weight:600;color:var(--bluet)}
+.r ul{margin:8px 0 0;padding-left:18px;font-size:15px}.r li{margin-bottom:5px}
+.r .t{margin-top:10px;font-size:13px;font-weight:600}
+.have{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.have span{border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:14px;background:var(--card)}
+.have span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:7px;vertical-align:1px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+.grid2 ul{padding-left:18px;margin:8px 0 0}.grid2 li{margin-bottom:6px}
+@media(max-width:900px){.top,.grid2{grid-template-columns:minmax(0,1fr)}.rel{grid-template-columns:minmax(0,1fr)}.fig{height:380px}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>Nabız'ı her gün açılan uygulamaya çevirmek</h1>
+  <p class="lead"><b>Aktarım ve uzaktan erişim tamam; sıradaki kazanç "farkında olmadan kullanılan" özelliklerde.</b> Ortak pano, linki öbür cihazda açma ve otomatik fotoğraf yedeği günde onlarca kez işe yarar ve her biri bir oturum sürer. Büyük işler (Windows/Linux, tasarım sistemi) bunların arkasından gelir.</p>
+  <div class="top">
+    <div class="fig" id="fig"><svg id="map" role="img" aria-label="Fikirlerin değer ve iş yükü haritası"></svg></div>
+    <div>
+      <h2 style="font-size:24px">Önerilen sıra</h2>
+      <ol class="rank" id="rank"></ol>
+    </div>
+  </div>
+  <p class="small" style="margin-top:14px">Değer ve süre tahmindir; süreler önceki Nabız oturumlarına göre (1 oturum ≈ bir akşam).</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Üç sürüm</h2>
+  <p class="lead">Her sürüm tek başına işe yarar; araya cihaz denemesi girer.</p>
+  <div class="rel">
+    <div class="r"><div class="v">0.11 · Günlük kolaylık</div><h3>Farkında olmadan kullanılanlar</h3>
+      <ul><li>Ortak pano: Mac'te kopyala, telefonda yapıştır (ve tersi)</li><li>Linki öbür cihazda aç: telefondan Paylaş → "Mac'te aç"</li><li>Ekran görüntüsü otomatik karşıya</li><li>Telefonu bul: Mac'ten çaldır</li></ul><div class="t">2 oturum</div></div>
+    <div class="r"><div class="v">0.12 · Dosyalar ve medya</div><h3>Kendiliğinden çalışan</h3>
+      <ul><li>Fotoğraf yedekleme: evde, şarjdayken yeni fotoğraflar Mac'e</li><li>Telefonun dosyalarına Mac'ten göz at, indir</li><li>Medya kontrolü: çalan şarkıyı karşıdan yönet</li><li>SMS'i Mac'ten oku ve yanıtla</li></ul><div class="t">3 oturum</div></div>
+    <div class="r"><div class="v">1.0 · Marka ve her cihaz</div><h3>Yayına hazır</h3>
+      <ul><li>Tek tasarım sistemi, tüm ekranlar yenilenir</li><li>İsim, logo, site</li><li>Windows ve Linux uygulaması (Compose Desktop)</li><li>Ücretsiz dağıtım: Homebrew, F-Droid, Obtainium</li></ul><div class="t">5-7 oturum</div></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+  <div>
+    <h2>Bugün elde olan</h2>
+    <div class="have">
+      <span>Durum izleme (Mac + telefon)</span><span>Bildirim ve arama Mac'te</span><span>AI limitleri + senkron</span><span>Aktar, orijinal kalite</span><span>Uzaktan erişim (bulut oda)</span><span>Uygulamasız cihaz QR</span><span>Şifreli LocalSend</span><span>Orijinal fotoğraf seçici</span>
+    </div>
+  </div>
+  <div>
+    <h2>Bilerek yapılmayanlar</h2>
+    <ul>
+      <li><b>Telefonla Mac kilidi açma:</b> macOS izin vermiyor, parola saklamak güvensiz.</li>
+      <li><b>iPhone uygulaması:</b> App Store için yıllık 99 $; tarayıcı ve LocalSend yolu ücretsiz çalışıyor.</li>
+      <li><b>Telefon ekranını Mac'e yansıtma:</b> büyük iş, değeri az; scrcpy gibi araçlar var.</li>
+      <li><b>Bulutta dosya saklama:</b> gizlilik ve ücretsiz plan sınırı; röle yalnız aktarır.</li>
+    </ul>
+  </div>
+</div></section>
+
+<script>
+{
+const ideas=[
+ {n:"Ortak pano",v:9.2,e:1.2,r:"0.11",d:"Kopyala-yapıştır cihazlar arası; en sık kullanılacak özellik"},
+ {n:"Linki öbür cihazda aç",v:8,e:0.8,r:"0.11",d:"Paylaş → Mac'te aç; Mac'ten telefona da"},
+ {n:"Fotoğraf yedekleme",v:8.6,e:2.4,r:"0.12",d:"Evde ve şarjdayken yeni fotoğraflar kendiliğinden Mac'e"},
+ {n:"Ekran görüntüsü karşıya",v:6.6,e:0.9,r:"0.11",d:"Çekince öbür cihaza düşer, ayarla açılır"},
+ {n:"Telefonu bul",v:6,e:0.6,r:"0.11",d:"Mac'ten tek tık: sessizdeyken bile çalar"},
+ {n:"Dosyalara göz at",v:7.2,e:2.6,r:"0.12",d:"Mac'ten telefonun klasörlerini gez, indir"},
+ {n:"Medya kontrolü",v:5.6,e:2,r:"0.12",d:"Çalan şarkı, ses, ileri-geri"},
+ {n:"SMS Mac'te",v:6.4,e:3,r:"0.12",d:"Konuşmaları oku, yanıtla"},
+ {n:"Tasarım sistemi",v:7.6,e:4.2,r:"1.0",d:"Tek dil, tüm ekranlar yenilenir"},
+ {n:"Windows / Linux",v:8.2,e:7.2,r:"1.0",d:"Compose Desktop ile Android kodunu taşı"},
+ {n:"Marka ve site",v:6.8,e:3.4,r:"1.0",d:"İsim, logo, tanıtım sitesi"},
+ {n:"Ücretsiz dağıtım",v:5.2,e:1.4,r:"1.0",d:"Homebrew cask, F-Droid"}
+];
+const rank=[...ideas].sort((a,b)=>(b.v/b.e)-(a.v/a.e)).slice(0,8);
+document.getElementById('rank').innerHTML=rank.map(i=>'<li><div><b>'+i.n+'</b><span class="d">'+i.d+'</span></div><span class="tag">'+i.r+'</span><span></span></li>').join('');
+const s=document.getElementById('map'),fig=document.getElementById('fig');
+const draw=()=>{const W=fig.clientWidth,H=fig.clientHeight,m={l:46,r:22,t:22,b:44};
+ const x=e=>m.l+(e/8)*(W-m.l-m.r), y=v=>H-m.b-((v-4)/6)*(H-m.t-m.b);
+ const small=W<520;
+ let o='<rect x="'+m.l+'" y="'+m.t+'" width="'+(x(3)-m.l)+'" height="'+(y(7)-m.t)+'" rx="14" fill="var(--zone)"/>';
+ o+='<text x="'+(m.l+12)+'" y="'+(m.t+22)+'" style="font-weight:600;fill:var(--bluet)">Önce bunlar</text>';
+ o+='<line x1="'+m.l+'" y1="'+(H-m.b)+'" x2="'+(W-m.r)+'" y2="'+(H-m.b)+'" stroke="var(--line)"/><line x1="'+m.l+'" y1="'+m.t+'" x2="'+m.l+'" y2="'+(H-m.b)+'" stroke="var(--line)"/>';
+ o+='<text class="ax" x="'+(W-m.r)+'" y="'+(H-14)+'" text-anchor="end">İş yükü (oturum) →</text>';
+ o+='<text class="ax" transform="translate(16,'+(m.t+4)+') rotate(90)">Günlük değer →</text>';
+ ideas.forEach(i=>{const cx=x(i.e),cy=y(i.v),right=cx<W*0.62;
+  o+='<circle cx="'+cx+'" cy="'+cy+'" r="7" fill="var(--blue)"/>';
+  if(!small||i.v>7.5)o+='<text x="'+(cx+(right?11:-11))+'" y="'+(cy+4)+'" text-anchor="'+(right?'start':'end')+'">'+i.n+'</text>';});
+ s.innerHTML=o;};
+const ro=new ResizeObserver(draw);ro.observe(fig);
+}
+</script>
+</body>
+</html>

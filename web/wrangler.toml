@@ -1,0 +1,26 @@
+# Nabiz bulut oda (docs/protokol.md bolum 16). Hicbir sey saklamaz; iki uc arasinda canli bayt aktarir.
+name = "nabiz"
+main = "src/index.js"
+compatibility_date = "2026-11-20"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[durable_objects.bindings]]
+name = "ODA"
+class_name = "Oda"
+
+# Ucretsiz planda Durable Object yalniz SQLite tabanli olabilir.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Oda"]
+
+# IP basina dakikada en cok 120 WebSocket baglantisi (mobil operator ortak IP'leri icin pay birakildi).
+[[ratelimits]]
+name = "WS_SINIR"
+namespace_id = "4701"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60

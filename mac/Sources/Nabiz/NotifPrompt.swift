@@ -52,27 +52,29 @@ private struct NotifPromptView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: "bell.badge").font(.system(size: 30)).foregroundStyle(.secondary)
-            Text("Bildirimler kapalı").font(.headline)
+            Image(systemName: "bell.badge").font(.system(size: 30)).foregroundStyle(Palette.textSecondary)
+            Text("Bildirimler kapalı").font(NabizFont.headline)
             Text("Pil, depolama ve bağlantı uyarıları için Sistem Ayarları'nda Nabız bildirimlerine izin ver.")
-                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(.system(size: 13)).foregroundStyle(Palette.textSecondary).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                Button(action: later) { pill("Sonra") }
-                Button(action: open) { pill("Sistem Ayarları", strong: true) }
+                Button(action: later) { pill(String(localized: "Sonra")) }
+                Button(action: open) { pill(String(localized: "Sistem Ayarları"), strong: true) }
             }
             .buttonStyle(PressableStyle())
             Button("Bir daha sorma", action: never)
-                .buttonStyle(.plain).font(.caption).foregroundStyle(.tertiary)
+                .buttonStyle(.plain).font(.system(size: 13)).foregroundStyle(Palette.textTertiary)
         }
         .padding(20)
         .frame(width: 340)
     }
 
     private func pill(_ text: String, strong: Bool = false) -> some View {
-        Text(text).font(.callout.weight(.semibold))
-            .frame(maxWidth: .infinity).padding(.vertical, 8)
-            .background(strong ? Color.primary.opacity(0.14) : Color.clear, in: Capsule())
-            .glassCapsule(interactive: true)
+        // Tasarim sistemi: birincil = vurgu dolgu + onAccent, ikincil = secim dolgusu; ayni boy.
+        Text(text).font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(strong ? Palette.onAccent : Palette.text)
+            .frame(maxWidth: .infinity, minHeight: 36)
+            .background(strong ? Palette.accent : Palette.selection, in: Capsule(style: .continuous))
+            .contentShape(Capsule(style: .continuous))
     }
 }

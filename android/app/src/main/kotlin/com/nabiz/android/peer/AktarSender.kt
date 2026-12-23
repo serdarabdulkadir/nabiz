@@ -84,7 +84,9 @@ class AktarSender(
             }
             while (pos < f.boyut) {
                 if (isCancelled()) return
-                val n = ins.read(buf, 0, minOf(buf.size.toLong(), f.boyut - pos).toInt())
+                // Tamponu doldur: ContentResolver akislari (boru / bulut saglayici) kisa okuma (or. 64 KiB) dondurebilir;
+                // kucuk cerceve hem paket basi yuku arttirir hem uzak odada role mesaj sinirina (64/sn) takilir.
+                val n = readFull(ins, buf, minOf(buf.size.toLong(), f.boyut - pos).toInt())
                 if (n < 0) throw IOException("dosya beklenenden kisa: ${f.ad}")
                 if (n == 0) continue
                 md.update(buf, 0, n)
@@ -95,5 +97,16 @@ class AktarSender(
         }
         ch.sendControl(AktarControl.DosyaSon(f.fid, md.digest().toHexLower()))
         onProgress(f.fid, f.boyut)
+    }
+
+    /** `len` bayt dolana ya da akis bitene dek okur; hic okunamadan bittiyse -1. */
+    private fun readFull(ins: java.io.InputStream, buf: ByteArray, len: Int): Int {
+        var got = 0
+        while (got < len) {
+            val r = ins.read(buf, got, len - got)
+            if (r < 0) break
+            got += r
+        }
+        return if (got == 0 && len > 0) -1 else got
     }
 }

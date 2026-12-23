@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Nabız</string>
+    <string name="label_share_mac" translatable="false">Nabız · Mac</string>
+    <string name="label_open_on_mac">Open on Mac</string>
+    <string name="label_tile_scan">Scan document</string>
+    <string name="label_tile_clipboard">Send clipboard to Mac</string>
+    <string name="label_tile_mac" translatable="false">Nabız · Mac</string>
+    <string name="label_widget" translatable="false">Nabız Mac</string>
+    <string name="label_notif_listener" translatable="false">Nabız</string>
+    <string name="desc_device_admin">Lets your Mac lock this phone\'s screen. Nothing else.</string>
+    <string name="desc_widget">Your Mac\'s live status, with shortcuts to send files and clipboard.</string>
+</resources>

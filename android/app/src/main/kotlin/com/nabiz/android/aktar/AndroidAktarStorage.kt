@@ -1,5 +1,6 @@
 package com.nabiz.android.aktar
 
+import com.nabiz.android.dil.t
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -37,7 +38,7 @@ class AndroidAktarStorage(private val ctx: Context) : AktarStorage {
 
     override fun partial(aid: String, f: AktarFile): AktarPartial = partials.getOrPut("$aid/${f.fid}") {
         if (Build.VERSION.SDK_INT >= 29) MediaPartial(ctx, f)
-        else FileAktarPartial(File(ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: ctx.filesDir, "Nabız"), AktarNames.sanitize(f.ad), "${aid.take(8)}-${f.fid}")
+        else FileAktarPartial(File(ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: ctx.filesDir, "Nabız"), AktarNames.sanitize(f.ad), "${aid.filter { it.isLetterOrDigit() || it == '-' }.take(8)}-${f.fid}")
     }
 
     /** Aktarim bitti / vazgecildi: yarim dosya kayitlari birakilir. */
@@ -90,9 +91,9 @@ private class MediaPartial(private val ctx: Context, private val f: AktarFile) :
             put(MediaStore.MediaColumns.MIME_TYPE, f.tur)
             put(MediaStore.MediaColumns.RELATIVE_PATH, rel)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
-            if ((isImage || isVideo) && f.degisme != null) put(MediaStore.MediaColumns.DATE_TAKEN, f.degisme * 1000)
+            if ((isImage || isVideo) && f.degisme != null) put(MediaStore.MediaColumns.DATE_TAKEN, AktarTime.toEpochSec(f.degisme) * 1000)
         }
-        val u = resolver.insert(col, v) ?: throw IOException("dosya kaydı oluşturulamadı")
+        val u = resolver.insert(col, v) ?: throw IOException(t("dosya kaydı oluşturulamadı"))
         uri = u
         return u
     }
@@ -103,7 +104,7 @@ private class MediaPartial(private val ctx: Context, private val f: AktarFile) :
     }
 
     override fun openAppend(): OutputStream =
-        resolver.openOutputStream(ensureUri(), "wa") ?: throw IOException("dosya açılamadı")
+        resolver.openOutputStream(ensureUri(), "wa") ?: throw IOException(t("dosya açılamadı"))
 
     override fun reset() {
         val u = uri ?: return
@@ -114,6 +115,8 @@ private class MediaPartial(private val ctx: Context, private val f: AktarFile) :
         val u = ensureUri()
         val v = ContentValues().apply {
             put(MediaStore.MediaColumns.IS_PENDING, 0)
+            // Teklifteki degisme zamani (Mac `degisme`, LocalSend metadata.modified) dosya tarihine yansir.
+            f.degisme?.let { put(MediaStore.MediaColumns.DATE_MODIFIED, AktarTime.toEpochSec(it)) }
             // Fotograf: cekim tarihi EXIF'ten (yoksa teklifteki degisme zamani insert'te yazildi).
             if (isImage) exifTakenMs(u)?.let { put(MediaStore.MediaColumns.DATE_TAKEN, it) }
         }

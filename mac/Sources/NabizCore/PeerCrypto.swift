@@ -49,6 +49,20 @@ public enum PeerCrypto {
         Data((0..<nonceLength).map { _ in UInt8.random(in: 0...255) })
     }
 
+    /// Eslesme taahhudu (docs/protokol.md bolum 25): SHA-256("nabiz/sas/v2" || telefonPub(65) || telefonNonce(16)).
+    public static let taahhutEtiketi = Data("nabiz/sas/v2".utf8)
+    public static func taahhut(telefonPub: Data, telefonNonce: Data) -> Data {
+        Data(SHA256.hash(data: taahhutEtiketi + telefonPub + telefonNonce))
+    }
+
+    /// Sabit zamanli esitlik (taahhut karsilastirmasi icin).
+    public static func sabitZamanliEsit(_ a: Data, _ b: Data) -> Bool {
+        guard a.count == b.count else { return false }
+        var fark: UInt8 = 0
+        for (x, y) in zip(a, b) { fark |= x ^ y }
+        return fark == 0
+    }
+
     /// Anahtar turetme. Iki taraf da ayni (macPub, phonePub, macNonce, phoneNonce) sirasiyla hesaplar.
     public static func deriveKeys(role: PeerRole, identity: PeerIdentity, peerPublicKey: Data,
                                   macNonce: Data, phoneNonce: Data) throws -> PeerSessionKeys {

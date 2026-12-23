@@ -1,0 +1,1 @@
+0.19: smart media keys (keys control whichever device is playing), security hardening, English interface and fixes. Details in the GitHub release notes.

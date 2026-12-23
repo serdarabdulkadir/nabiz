@@ -9,21 +9,21 @@ enum AIBarStyle: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .column: "Yalnız yüzde (sütun)"
-        case .recentTwo: "Son kullanılan iki"
-        case .mostFull: "En dolu"
-        case .sideBySide: "Yan yana"
-        case .bars: "Barlar"
+        case .column: String(localized: "Yalnız yüzde (sütun)")
+        case .recentTwo: String(localized: "Son kullanılan iki")
+        case .mostFull: String(localized: "En dolu")
+        case .sideBySide: String(localized: "Yan yana")
+        case .bars: String(localized: "Barlar")
         }
     }
 
     var detail: String {
         switch self {
-        case .column: "Diğer sütunlar gibi: AI ve seçilen hesabın 5 saatlik yüzdesi."
-        case .recentTwo: "En son kullandığın iki sağlayıcı, iç içe halkalar."
-        case .mostFull: "Limite en yakın sağlayıcı, ortasında logosu."
-        case .sideBySide: "Her sağlayıcı kendi halkası ve logosuyla."
-        case .bars: "Her sağlayıcı için ince bir bar."
+        case .column: String(localized: "Diğer sütunlar gibi: AI ve seçilen hesabın 5 saatlik yüzdesi.")
+        case .recentTwo: String(localized: "En son kullandığın iki sağlayıcı, iç içe halkalar.")
+        case .mostFull: String(localized: "Limite en yakın sağlayıcı, ortasında logosu.")
+        case .sideBySide: String(localized: "Her sağlayıcı kendi halkası ve logosuyla.")
+        case .bars: String(localized: "Her sağlayıcı için ince bir bar.")
         }
     }
 }

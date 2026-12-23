@@ -1,5 +1,6 @@
 package com.nabiz.android.phone
 
+import com.nabiz.android.dil.t
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -131,7 +132,7 @@ class ContactsReader(context: Context) {
                 if (c.skipTo(off)) while (read < limit && c.moveToNext()) {
                     read++
                     // Satir atlanmaz: Mac'in sayaci (ofset) telefondaki satir sirasiyla ayni kalmali.
-                    val name = c.getString(1)?.takeIf { it.isNotBlank() } ?: "(Adsız)"
+                    val name = c.getString(1)?.takeIf { it.isNotBlank() } ?: t("(Adsız)")
                     bases += Base(c.getString(0), name, c.getInt(2) == 1, c.getString(3))
                 }
             }

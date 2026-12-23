@@ -179,8 +179,14 @@ public final class AktarDosyaYazici: @unchecked Sendable {
         let hedef = hedefKlasor.appendingPathComponent(son)
         do {
             try fm.moveItem(at: partURL, to: hedef)
+            // Tarih gelmese de (Quick Share, tarayici) dosya normal izinle kaydedilir: yarim dosya 0600'du.
+            try? fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: hedef.path)
             if let degisme {
-                try? fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(degisme))], ofItemAtPath: hedef.path)
+                // Eski gonderenler milisaniye yollayabiliyordu (yil 2262 hatasi): 1e11 ustu ms sayilir.
+                let sn = degisme > 100_000_000_000 ? degisme / 1000 : degisme
+                try? fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(sn)),
+                                       .creationDate: Date(timeIntervalSince1970: TimeInterval(sn)),
+                                       .posixPermissions: 0o644], ofItemAtPath: hedef.path)
             }
         } catch {
             throw AktarYazmaHatasi.io(error.localizedDescription)

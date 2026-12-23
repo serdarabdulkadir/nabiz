@@ -1,9 +1,10 @@
-// Kimlik anahtari + eslesmis telefon (pin) + cihaz kimligi. Keychain YOK (ORBIO'da donma yapti):
-// ~/Library/Application Support/Nabiz/ altinda 0600 dosyalar. Belirtim: docs/protokol.md bolum 4 ve 6.
+// Kimlik anahtari + es listesi (pin) + cihaz kimligi. Keychain YOK (ORBIO'da donma yapti):
+// ~/Library/Application Support/Nabiz/ altinda 0600 dosyalar. Belirtim: docs/protokol.md bolum 4, 6 ve 26.
 import Foundation
 import NabizCore
 
-struct PairedPhone: Codable, Equatable {
+/// Arayuzun gordugu eslesmis telefon (es listesindeki kayittan uretilir).
+struct PairedPhone: Equatable {
     var key: Data          // telefonun X9.63 acik anahtari (65 bayt)
     var name: String
     var model: String?
@@ -15,11 +16,17 @@ struct PeerStore {
     init(directory: URL? = nil) {
         dir = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Nabiz", isDirectory: true)
+        // Her acilista dizin izni 0700'e zorlanir (eski surum / elle degisiklik).
+        if FileManager.default.fileExists(atPath: dir.path) {
+            try? GizliDosya.dizinHazirla(dir)
+            for ad in ["identity.key", "device-id"] { GizliDosya.izinleriDuzelt(dosya: dir.appendingPathComponent(ad)) }
+        }
     }
 
     private var identityURL: URL { dir.appendingPathComponent("identity.key") }
-    private var pinURL: URL { dir.appendingPathComponent("paired.json") }
     private var deviceIdURL: URL { dir.appendingPathComponent("device-id") }
+    /// `esler.json` + yedek + eski surum aynasi `paired.json`.
+    private var depo: EsDeposu { EsDeposu(dizin: dir) }
 
     /// Kalici P-256 kimligi; yoksa uretilip yazilir.
     func identity() -> PeerIdentity {
@@ -36,25 +43,29 @@ struct PeerStore {
         return s
     }
 
-    func pairedPhone() -> PairedPhone? {
-        guard let data = try? Data(contentsOf: pinURL) else { return nil }
-        return try? JSONDecoder().decode(PairedPhone.self, from: data)
+    /// Es listesini yukler; eski `paired.json` varsa tasir (kural 1-3).
+    func yukle(varsayilanIzinler: [String: Bool]) -> EsYuklemeSonucu {
+        depo.yukle(varsayilanIzinler: varsayilanIzinler)
     }
 
-    func savePairedPhone(_ phone: PairedPhone) {
-        if let data = try? JSONEncoder().encode(phone) { write(data, to: pinURL) }
-    }
-
-    func forgetPairedPhone() {
-        try? FileManager.default.removeItem(at: pinURL)
-    }
-
-    private func write(_ data: Data, to url: URL) {
+    func kaydet(_ liste: inout EsListesi) {
+        // Bozuk kopyanin uzerine yazmadan once `.bozuk` adiyla bir kopyasi saklanir (elle kurtarma).
         let fm = FileManager.default
-        try? fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        // Once 0600 olusturulur, sonra icerik yazilir (gecici olarak genis izinle acik kalmaz).
-        fm.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600])
-        try? data.write(to: url, options: .atomic)
-        try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        for url in [depo.anaURL, depo.yedekURL, depo.aynaURL] {
+            guard let veri = try? Data(contentsOf: url) else { continue }
+            let bozuk = url == depo.aynaURL ? EsPinKopyasi.oku(veri) == .bozuk : EsKopya.oku(veri) == .bozuk
+            guard bozuk else { continue }
+            let hedef = url.appendingPathExtension("bozuk")
+            try? fm.removeItem(at: hedef)
+            try? fm.copyItem(at: url, to: hedef)
+        }
+        do { try depo.kaydet(&liste) }
+        catch { NSLog("Nabiz: es listesi yazilamadi (%@)", String(describing: error)) }
+    }
+
+    /// Dizin 0700, gecici dosya O_CREAT|O_EXCL 0600, sonra atomik rename (NabizCore GizliDosya, birim testli).
+    private func write(_ data: Data, to url: URL) {
+        do { try GizliDosya.yaz(data, to: url) }
+        catch { NSLog("Nabiz: %@ yazilamadi (%@)", url.lastPathComponent, String(describing: error)) }
     }
 }

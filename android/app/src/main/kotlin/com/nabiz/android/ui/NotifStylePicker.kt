@@ -1,5 +1,6 @@
 package com.nabiz.android.ui
 
+import com.nabiz.android.dil.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +19,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.nabiz.android.peer.BatteryStats
@@ -50,24 +54,26 @@ private val sampleState = LinkState(
 @Composable
 fun NotifStylePicker(selected: NotifStyle, onSelect: (NotifStyle) -> Unit) {
     val c = MaterialTheme.nabiz
-    Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         NotifStyle.entries.forEach { st ->
             val on = st == selected
-            Column(
+            GlassSurface(
                 Modifier.fillMaxWidth()
-                    .background(c.card, RoundedCornerShape(NabizShape.group))
-                    .border(BorderStroke(if (on) 2.dp else 0.dp, if (on) c.accent else Color.Transparent), RoundedCornerShape(NabizShape.group))
+                    .border(BorderStroke(if (on) 2.dp else 0.dp, if (on) c.accent else Color.Transparent), NabizShapes.group)
                     .pressable { onSelect(st) }
-                    .padding(Space.lg),
+                    .semantics { this.selected = on; role = androidx.compose.ui.semantics.Role.RadioButton },
+                shape = NabizShapes.group,
+            ) { Column(
+                Modifier.fillMaxWidth().padding(Space.lg),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(st.label + if (st == NotifStyle.CANLI) " (varsayılan)" else "", style = NabizType.rowTitle, color = c.text)
-                    if (on) Text("Seçili", style = NabizType.caption, color = c.accent)
+                    Text(st.label + if (st == NotifStyle.CANLI) t(" (varsayılan)") else "", style = NabizType.rowTitle, color = c.text)
+                    if (on) Text(t("✓ Seçili"), style = NabizType.caption, color = c.accent)
                 }
                 Text(st.description, style = NabizType.caption, color = c.textSecondary)
                 MiniNotification(MacCardModel.from(sampleState, st))
-            }
+            } }
         }
     }
 }
@@ -76,7 +82,7 @@ fun NotifStylePicker(selected: NotifStyle, onSelect: (NotifStyle) -> Unit) {
 private fun MiniNotification(m: MacCardModel) {
     val c = MaterialTheme.nabiz
     Column(
-        Modifier.fillMaxWidth().background(c.fill, RoundedCornerShape(NabizShape.item)).padding(Space.md),
+        Modifier.fillMaxWidth().background(c.fill, NabizShapes.card).padding(Space.md),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(m.title, style = NabizType.rowTitle, color = c.text)

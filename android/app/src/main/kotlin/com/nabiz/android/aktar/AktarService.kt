@@ -1,5 +1,6 @@
 package com.nabiz.android.aktar
 
+import com.nabiz.android.dil.t
 import android.app.Service
 import android.content.ClipData
 import android.content.Context
@@ -49,8 +50,18 @@ class AktarService : Service() {
         if (intent?.action == ACTION_SEND) {
             val uris = ArrayList<Uri>()
             intent.clipData?.let { c -> for (i in 0 until c.itemCount) c.getItemAt(i).uri?.let { uris += it } }
-            if (uris.isNotEmpty() && !(application as NabizApp).aktar.send(uris)) {
-                android.widget.Toast.makeText(applicationContext, "Mac bağlı değil ya da Aktar kapalı", android.widget.Toast.LENGTH_SHORT).show()
+            val app = application as NabizApp
+            val es = app.client.hedef
+            if (uris.isNotEmpty() && (es == null || !app.aktar.send(es, uris))) {
+                android.widget.Toast.makeText(applicationContext, t("Mac bağlı değil ya da Aktar kapalı"), android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+        if (intent?.action == ACTION_SEND_LS) {
+            val uris = ArrayList<Uri>()
+            intent.clipData?.let { c -> for (i in 0 until c.itemCount) c.getItemAt(i).uri?.let { uris += it } }
+            val id = intent.getStringExtra(EXTRA_LS_ID)
+            if (uris.isNotEmpty() && id != null && !(application as NabizApp).localSend.send(id, uris)) {
+                android.widget.Toast.makeText(applicationContext, t("Cihaz bulunamadı ya da LocalSend kapalı"), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
         return START_NOT_STICKY
@@ -63,10 +74,23 @@ class AktarService : Service() {
 
     companion object {
         const val ACTION_SEND = "com.nabiz.android.AKTAR_GONDER"
+        const val ACTION_SEND_LS = "com.nabiz.android.AKTAR_GONDER_LS"
+        const val EXTRA_LS_ID = "ls_id"
 
         /** Aktarim icin servisi baslatir (arka planda izin verilmezse sessizce vazgecer; aktarim yine NabizService onceligiyle surer). */
         fun ensureRunning(ctx: Context) {
             try { ContextCompat.startForegroundService(ctx, Intent(ctx, AktarService::class.java)) } catch (_: Exception) { }
+        }
+
+        /** Secilen uri'leri bir LocalSend cihazina (parmak izi `deviceId`) gonderir. */
+        fun sendLs(ctx: Context, uris: List<Uri>, deviceId: String) {
+            if (uris.isEmpty()) return
+            val clip = ClipData.newRawUri("aktar", uris[0])
+            for (i in 1 until uris.size) clip.addItem(ClipData.Item(uris[i]))
+            val i = Intent(ctx, AktarService::class.java).setAction(ACTION_SEND_LS).putExtra(EXTRA_LS_ID, deviceId)
+            i.clipData = clip
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            try { ContextCompat.startForegroundService(ctx, i) } catch (_: Exception) { }
         }
 
         /** Secilen uri'leri Mac'e gonderir (on plandaki etkinlikten cagrilir). */

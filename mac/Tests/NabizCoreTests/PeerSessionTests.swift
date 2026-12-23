@@ -38,6 +38,21 @@ private func sas(_ events: [PeerSessionEvent]) -> String? {
     return nil
 }
 
+/// Iki ucu el sikismadan gecirir (telefon once); tum olaylari dondurur.
+private func baglan(_ mac: inout PeerSession, _ phone: inout PeerSession) -> (mac: [PeerSessionEvent], phone: [PeerSessionEvent]) {
+    var me: [PeerSessionEvent] = [], pe: [PeerSessionEvent] = []
+    let m0 = mac.start(), p0 = phone.start()
+    var m = m0.frames, p = p0.frames
+    me += m0.events; pe += p0.events
+    while !m.isEmpty || !p.isEmpty {
+        let toPhone = m, toMac = p
+        m = []; p = []
+        for f in toPhone { let o = phone.receive(f); p += o.frames; pe += o.events }
+        for f in toMac { let o = mac.receive(f); m += o.frames; me += o.events }
+    }
+    return (me, pe)
+}
+
 @Test func ilkEslesmeAyniSASVeSifreliMesajTuru() throws {
     var pair = Pair()
     pair.connect()
@@ -92,26 +107,27 @@ private func sas(_ events: [PeerSessionEvent]) -> String? {
 
 @Test func araadamFarkliSASGorur() throws {
     // Saldirgan iki tarafla ayri el sikisir: iki uctaki kod farkli olur.
-    let attacker1 = PeerIdentity(), attacker2 = PeerIdentity()
     var mac = PeerSession(role: .mac, identity: PeerIdentity(), hello: helloOf("Mac", "mac"))
     var phone = PeerSession(role: .telefon, identity: PeerIdentity(), hello: helloOf("Pixel", "android"))
-    var fakePhone = PeerSession(role: .telefon, identity: attacker1, hello: helloOf("Pixel", "android"))
-    var fakeMac = PeerSession(role: .mac, identity: attacker2, hello: helloOf("Mac", "mac"))
-    let m0 = mac.start(), p0 = phone.start(), fp0 = fakePhone.start(), fm0 = fakeMac.start()
-    let macSide = mac.receive(fp0.frames[0]); let phoneSide = phone.receive(fm0.frames[0])
-    _ = fakePhone.receive(m0.frames[0]); _ = fakeMac.receive(p0.frames[0])
-    #expect(sas(macSide.events) != nil && sas(phoneSide.events) != nil)
-    #expect(sas(macSide.events) != sas(phoneSide.events))
+    var fakePhone = PeerSession(role: .telefon, identity: PeerIdentity(), hello: helloOf("Pixel", "android"))
+    var fakeMac = PeerSession(role: .mac, identity: PeerIdentity(), hello: helloOf("Mac", "mac"))
+    let macSide = baglan(&mac, &fakePhone).mac
+    let phoneSide = baglan(&fakeMac, &phone).phone
+    #expect(sas(macSide) != nil && sas(phoneSide) != nil)
+    #expect(sas(macSide) != sas(phoneSide))
 }
 
 @Test func parcaliBaytlarlaElSikismaVeSifreliOkuma() throws {
     var mac = PeerSession(role: .mac, identity: PeerIdentity(), hello: helloOf("Mac", "mac"))
     var phone = PeerSession(role: .telefon, identity: PeerIdentity(), hello: helloOf("Pixel", "android"))
-    let m0 = mac.start(), p0 = phone.start()
-    var events: [PeerSessionEvent] = []
-    for byte in p0.frames[0] { events += mac.receive(Data([byte])).events }
+    _ = mac.start(); let p0 = phone.start()
+    var events: [PeerSessionEvent] = [], toPhone: [Data] = []
+    for byte in p0.frames[0] { let o = mac.receive(Data([byte])); toPhone += o.frames; events += o.events }
+    #expect(toPhone.count == 1)
+    var ac: [Data] = []
+    for byte in toPhone[0] { ac += phone.receive(Data([byte])).frames }
+    for byte in ac[0] { events += mac.receive(Data([byte])).events }
     #expect(sas(events) != nil)
-    _ = phone.receive(m0.frames[0])
     let c = mac.confirmSAS(accepted: true)
     _ = phone.confirmSAS(accepted: true)
     var got: [PeerSessionEvent] = []
@@ -151,8 +167,8 @@ private func sas(_ events: [PeerSessionEvent]) -> String? {
 }
 
 @Test func ayniRolReddedilir() {
-    var a = PeerSession(role: .mac, identity: PeerIdentity(), hello: helloOf("A", "mac"))
-    var b = PeerSession(role: .mac, identity: PeerIdentity(), hello: helloOf("B", "mac"))
+    var a = PeerSession(role: .telefon, identity: PeerIdentity(), hello: helloOf("A", "android"))
+    var b = PeerSession(role: .telefon, identity: PeerIdentity(), hello: helloOf("B", "android"))
     _ = a.start(); let ob = b.start()
     #expect(a.receive(ob.frames[0]).events == [.kapandi(.ayniRol)])
 }
@@ -162,8 +178,8 @@ private func sas(_ events: [PeerSessionEvent]) -> String? {
     let mn = PeerCrypto.randomNonce(), pn = PeerCrypto.randomNonce()
     var mac = PeerSession(role: .mac, identity: mi, hello: helloOf("Mac", "mac"), pinnedPeerKey: pi.publicKey, nonce: mn)
     var phone = PeerSession(role: .telefon, identity: pi, hello: helloOf("Pixel", "android"), pinnedPeerKey: mi.publicKey, nonce: pn)
-    let m0 = mac.start(), p0 = phone.start()
-    _ = mac.receive(p0.frames[0]); _ = phone.receive(m0.frames[0])
+    _ = mac.start(); let p0 = phone.start()
+    let m0 = mac.receive(p0.frames[0]); _ = phone.receive(m0.frames[0])
     let keys = try PeerCrypto.deriveKeys(role: .telefon, identity: pi, peerPublicKey: mi.publicKey, macNonce: mn, phoneNonce: pn)
     let packet = try PeerCrypto.seal(Data(#"{"t":"yeni.tip"}"#.utf8), key: keys.phoneToMac, counter: 100)
     #expect(mac.receive(try PeerFrame.encode(packet)).events == [.bilinmeyenTip("yeni.tip")])
@@ -174,12 +190,12 @@ private func sas(_ events: [PeerSessionEvent]) -> String? {
 }
 
 @Test func surumFarkiBelirliNedenUretir() throws {
-    // hs.v = 2 olan bir karsi taraf: kapanis nedeni surum bilgisi tasir, metin protokoldeki gibi.
+    // hs.v = 3 olan bir karsi taraf: kapanis nedeni surum bilgisi tasir, metin protokoldeki gibi.
     var mac = PeerSession(role: .mac, identity: PeerIdentity(), hello: helloOf("Mac", "mac"))
     _ = mac.start()
-    let hs = #"{"t":"hs","v":2,"rol":"telefon","pub":"\#(PeerIdentity().publicKey.base64EncodedString())","nonce":"\#(PeerCrypto.randomNonce().base64EncodedString())","ad":"X"}"#
+    let hs = #"{"t":"hs","v":3,"rol":"telefon","pub":"\#(PeerIdentity().publicKey.base64EncodedString())","nonce":"\#(PeerCrypto.randomNonce().base64EncodedString())","ad":"X"}"#
     let out = mac.receive(try PeerFrame.encode(Data(hs.utf8)))
-    #expect(out.events == [.kapandi(.surumUyusmuyor(2))])
+    #expect(out.events == [.kapandi(.surumUyusmuyor(3))])
     #expect(mac.state == .kapali)
     #expect(PeerSessionError.surumUyusmuyor(2).surumMetni == "Telefondaki Nabız farklı protokol sürümünde (v2). İki uygulamayı da güncelleyin.")
     #expect(PeerSessionError.ayniRol.surumMetni == nil)
@@ -190,8 +206,8 @@ private func sas(_ events: [PeerSessionEvent]) -> String? {
     let bad = PeerHello(ad: "Pixel", surum: "9", protokol: 2, cihazId: "p", platform: "android")
     var mac = PeerSession(role: .mac, identity: mi, hello: helloOf("Mac", "mac"), pinnedPeerKey: pi.publicKey)
     var phone = PeerSession(role: .telefon, identity: pi, hello: bad, pinnedPeerKey: mi.publicKey)
-    let m0 = mac.start(), p0 = phone.start()
-    _ = mac.receive(p0.frames[0])
+    _ = mac.start(); let p0 = phone.start()
+    let m0 = mac.receive(p0.frames[0])
     let phoneOut = phone.receive(m0.frames[0])   // telefon kurulur ve protokol 2 hello'sunu yollar
     var events: [PeerSessionEvent] = []
     for f in phoneOut.frames { events += mac.receive(f).events }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sifresiz trafik kapali. Android domain-config IP araligi desteklemez; LocalSend'in duz HTTP hedefleri (yalniz yerel ag
+  araliklari, kodda LsYerelAg ile dogrulanir) platform HTTP istemcisinden gecmez, ham soketle (LsDuzHttp) gider.
+  Mac kanali ve Aktar ham TCP + uygulama ici sifreleme kullanir; bu politika onlari etkilemez.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

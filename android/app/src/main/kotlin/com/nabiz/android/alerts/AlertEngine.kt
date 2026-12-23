@@ -1,5 +1,8 @@
 package com.nabiz.android.alerts
 
+import com.nabiz.android.dil.Ceviri
+import com.nabiz.android.dil.tk
+import com.nabiz.android.dil.t
 import com.nabiz.android.peer.Snapshot
 import java.util.Locale
 
@@ -9,19 +12,25 @@ enum class Subject(val key: String) { MAC("mac"), TELEFON("telefon") }
 data class RuleConfig(val on: Boolean, val esik: Int, val sureDk: Int)
 
 /** docs/uyarilar.md kural tablosu. */
-enum class AlertRule(val id: String, val ad: String, val subjects: Set<Subject>) {
-    PIL_DUSUK("pil_dusuk", "Pil azaldı", setOf(Subject.MAC, Subject.TELEFON)),
-    PIL_DOLDU("pil_doldu", "Şarj doldu", setOf(Subject.MAC, Subject.TELEFON)),
-    DISK_DOLU("disk_dolu", "Depolama doluyor", setOf(Subject.MAC, Subject.TELEFON)),
-    CPU_YUKSEK("cpu_yuksek", "İşlemci yüksek", setOf(Subject.MAC)),
-    BELLEK_KRITIK("bellek_kritik", "Bellek baskısı", setOf(Subject.MAC)),
-    SICAK("sicak", "Cihaz ısındı", setOf(Subject.MAC, Subject.TELEFON)),
-    BAGLANTI_KOPTU("baglanti_koptu", "Bağlantı koptu", setOf(Subject.MAC));
+enum class AlertRule(val id: String, val trAd: String, val subjects: Set<Subject>) {
+    PIL_DUSUK("pil_dusuk", tk("Pil azaldı"), setOf(Subject.MAC, Subject.TELEFON)),
+    PIL_DOLDU("pil_doldu", tk("Şarj doldu"), setOf(Subject.MAC, Subject.TELEFON)),
+    /** Bolum 23.5: sarjdayken esige ulasinca bir kez; seviye esik-5'e dusunce yeniden kurulur. */
+    SARJ_SINIRI("sarj_siniri", tk("Şarj sınırı bildirimi"), setOf(Subject.TELEFON)),
+    DISK_DOLU("disk_dolu", tk("Depolama doluyor"), setOf(Subject.MAC, Subject.TELEFON)),
+    CPU_YUKSEK("cpu_yuksek", tk("İşlemci yüksek"), setOf(Subject.MAC)),
+    BELLEK_KRITIK("bellek_kritik", tk("Bellek baskısı"), setOf(Subject.MAC)),
+    SICAK("sicak", tk("Cihaz ısındı"), setOf(Subject.MAC, Subject.TELEFON)),
+    BAGLANTI_KOPTU("baglanti_koptu", tk("Bağlantı koptu"), setOf(Subject.MAC));
+
+    /** Secili dilde ad (ham Turkce `trAd` okunurken cevrilir). */
+    val ad: String get() = t(trAd)
 
     /** Esik kaydirici araligi; null: esiksiz. */
     fun esikRange(s: Subject): IntRange? = when (this) {
         PIL_DUSUK -> 5..50
         PIL_DOLDU -> 80..100
+        SARJ_SINIRI -> 50..100
         DISK_DOLU -> 70..99
         CPU_YUKSEK -> 50..100
         SICAK -> if (s == Subject.TELEFON) 35..50 else null
@@ -38,6 +47,7 @@ enum class AlertRule(val id: String, val ad: String, val subjects: Set<Subject>)
     fun defaults(s: Subject): RuleConfig = when (this) {
         PIL_DUSUK -> RuleConfig(true, 20, 0)
         PIL_DOLDU -> RuleConfig(false, 100, 0)
+        SARJ_SINIRI -> RuleConfig(false, 80, 0)
         DISK_DOLU -> RuleConfig(true, 90, 0)
         CPU_YUKSEK -> RuleConfig(false, 90, 2)
         BELLEK_KRITIK -> RuleConfig(false, 0, 0)
@@ -47,14 +57,25 @@ enum class AlertRule(val id: String, val ad: String, val subjects: Set<Subject>)
 
     /** Ayarlar satirinin gri aciklamasi. */
     fun describe(s: Subject, c: RuleConfig): String = when (this) {
-        PIL_DUSUK -> "%${c.esik} ve altı, şarjda değilken"
-        PIL_DOLDU -> "%${c.esik} ve üstü, şarjdayken"
-        DISK_DOLU -> "%${c.esik} ve üstü dolu"
-        CPU_YUKSEK -> "%${c.esik} ve üstü, ${c.sureDk} dk boyunca"
-        BELLEK_KRITIK -> "Bellek baskısı kritik olunca"
-        SICAK -> if (s == Subject.TELEFON) "${c.esik}°C ve üstü" else "Isı durumu kritik olunca"
-        BAGLANTI_KOPTU -> "${c.sureDk} dk görülmedi"
+        PIL_DUSUK -> t("%1\$s ve altı, şarjda değilken", Ceviri.yuzde(c.esik))
+        PIL_DOLDU -> t("%1\$s ve üstü, şarjdayken", Ceviri.yuzde(c.esik))
+        SARJ_SINIRI -> t("Şarjdayken %1\$s olunca bir kez, pil ömrü için", Ceviri.yuzde(c.esik))
+        DISK_DOLU -> t("%1\$s ve üstü dolu", Ceviri.yuzde(c.esik))
+        CPU_YUKSEK -> t("%1\$s ve üstü, %2\$s dk boyunca", Ceviri.yuzde(c.esik), c.sureDk)
+        BELLEK_KRITIK -> t("Bellek baskısı kritik olunca")
+        SICAK -> if (s == Subject.TELEFON) t("%1\$s°C ve üstü", c.esik) else t("Isı durumu kritik olunca")
+        BAGLANTI_KOPTU -> t("%1\$s dk görülmedi", c.sureDk)
     }
+}
+
+/**
+ * Sarj siniri histerezisi (saf): kosul = sarjda VE seviye >= esik; temizleme = seviye <= esik - 5.
+ * Fis cikarilsa da esigin 5 puan altina inmeden yeniden bildirilmez.
+ */
+object SarjSiniri {
+    const val HISTEREZIS = 5
+    fun oku(level: Int, charging: Boolean, esik: Int): Pair<Boolean, Boolean> =
+        (charging && level >= esik) to (level <= esik - HISTEREZIS)
 }
 
 data class AlertFire(val rule: AlertRule, val subject: Subject, val title: String, val text: String)
@@ -103,7 +124,7 @@ class AlertEngine(
         val cfg = config(rule, Subject.MAC)
         val cond = !ready && !sleeping && lastSeenMs > 0 && nowMs - lastSeenMs >= cfg.sureDk * 60_000L
         val min = ((nowMs - lastSeenMs) / 60_000L).coerceAtLeast(cfg.sureDk.toLong())
-        val r = Reading(cond, !cond, "$min dakikadır görülmedi.")
+        val r = Reading(cond, !cond, t("%1\$s dakikadır görülmedi.", min))
         return listOfNotNull(step(rule, Subject.MAC, cfg, r, nowMs, device))
     }
 
@@ -111,30 +132,34 @@ class AlertEngine(
         val b = snap.battery
         return when (rule) {
             AlertRule.PIL_DUSUK -> b?.let {
-                Reading(it.level <= c.esik && !it.charging, it.level >= c.esik + 5 || it.charging, "%${it.level} kaldı, şarjda değil.")
+                Reading(it.level <= c.esik && !it.charging, it.level >= c.esik + 5 || it.charging, t("%1\$s kaldı, şarjda değil.", Ceviri.yuzde(it.level)))
             }
             AlertRule.PIL_DOLDU -> b?.let {
                 val cond = it.level >= c.esik && it.charging
-                Reading(cond, !cond, "%${it.level} doldu.")
+                Reading(cond, !cond, t("%1\$s doldu.", Ceviri.yuzde(it.level)))
+            }
+            AlertRule.SARJ_SINIRI -> b?.let {
+                val r = SarjSiniri.oku(it.level, it.charging, c.esik)
+                Reading(r.first, r.second, t("Şarj %1\$s · Pil ömrü için çıkarabilirsiniz.", Ceviri.yuzde(it.level)))
             }
             AlertRule.DISK_DOLU -> snap.disk?.takeIf { it.total > 0 }?.let {
                 val pct = it.used * 100.0 / it.total
                 val free = Math.round((it.total - it.used) / 1e9)
-                Reading(pct >= c.esik, pct < c.esik - 2, "Disk %${pct.toInt()} dolu, $free GB boş.")
+                Reading(pct >= c.esik, pct < c.esik - 2, t("Disk %1\$s dolu, %2\$s GB boş.", Ceviri.yuzde(pct.toInt()), free))
             }
             AlertRule.CPU_YUKSEK -> snap.cpu?.let {
-                Reading(it.total >= c.esik, it.total < c.esik - 10, "İşlemci ${c.sureDk} dakikadır %${it.total}.")
+                Reading(it.total >= c.esik, it.total < c.esik - 10, t("İşlemci %1\$s dakikadır %2\$s.", c.sureDk, Ceviri.yuzde(it.total)))
             }
             AlertRule.BELLEK_KRITIK -> snap.mem?.pressure?.let {
                 val cond = it == "critical"
-                Reading(cond, !cond, "Bellek baskısı kritik.")
+                Reading(cond, !cond, t("Bellek baskısı kritik."))
             }
             AlertRule.SICAK ->
                 if (s == Subject.TELEFON) b?.temp?.let {
-                    Reading(it >= c.esik, it < c.esik - 2, "Pil ${String.format(Locale("tr"), "%.1f", it)}°C.")
+                    Reading(it >= c.esik, it < c.esik - 2, t("Pil %1\$s°C.", Ceviri.ondalik(it.toDouble())))
                 } else snap.thermal?.let {
                     val cond = it == "critical"
-                    Reading(cond, !cond, "Isı durumu kritik.")
+                    Reading(cond, !cond, t("Isı durumu kritik."))
                 }
             AlertRule.BAGLANTI_KOPTU -> null
         }

@@ -1,0 +1,1 @@
+0.19: akıllı medya tuşları (medya hangi cihazda çalıyorsa tuşlar onu yönetir), güvenlik sıkılaştırması, İngilizce arayüz ve düzeltmeler. Ayrıntı GitHub sürüm notlarında.

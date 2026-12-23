@@ -1,9 +1,12 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <!-- Yeni logo: uc essmerkezli yay (ic_launcher_monochrome ile ayni geometri), durum cubugu / ada icin tek renk. -->
-    <group android:scaleX="0.0367" android:scaleY="0.0367" android:translateX="-6.79" android:translateY="-6.79">
-        <path android:pathData="M512.0,240.0A272,272 0 1 1 244.8,461.0" android:strokeColor="#FFFFFFFF" android:strokeWidth="58" android:strokeLineCap="round" android:strokeLineJoin="round" />
-        <path android:pathData="M512.0,322.0A190,190 0 1 1 400.3,665.7" android:strokeColor="#FFFFFFFF" android:strokeWidth="58" android:strokeLineCap="round" android:strokeLineJoin="round" />
-        <path android:pathData="M512.0,404.0A108,108 0 0 1 551.8,612.4" android:strokeColor="#FFFFFFFF" android:strokeWidth="58" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <!-- Simge v2 halka isareti (ic_launcher_monochrome ile ayni geometri), durum cubugu icin tek renk. -->
+    <group android:scaleX="0.0348" android:scaleY="0.0348" android:translateX="-5.82" android:translateY="-5.82">
+        <path android:pathData="M512,228A284,284 0 1 1 266,370" android:strokeColor="#FFFFFFFF" android:strokeWidth="64" />
+        <path android:pathData="M234,370a32,32 0 1,0 64,0a32,32 0 1,0 -64,0z" android:fillColor="#FFFFFFFF" />
+        <path android:pathData="M512,332A180,180 0 1 1 384.7,639.3" android:strokeColor="#FFFFFFFF" android:strokeWidth="64" />
+        <path android:pathData="M352.7,639.3a32,32 0 1,0 64,0a32,32 0 1,0 -64,0z" android:fillColor="#FFFFFFFF" />
+        <path android:pathData="M512,436A76,76 0 0 1 550,577.8" android:strokeColor="#FFFFFFFF" android:strokeWidth="64" />
+        <path android:pathData="M518,577.8a32,32 0 1,0 64,0a32,32 0 1,0 -64,0z" android:fillColor="#FFFFFFFF" />
     </group>
 </vector>

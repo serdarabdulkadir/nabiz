@@ -9,11 +9,13 @@
 A native macOS menu bar app and an Android companion. See each other's CPU, memory, storage, battery and network live, handle your phone's **calls and notifications** from the Mac, and keep an eye on your **Claude, Codex and Cursor limits** on both.
 Local network only. No cloud, no account, end‑to‑end encrypted.
 
-[English](#english) · [Türkçe](#türkçe)
+[Website](https://nabiz-site.pages.dev) · [English](#english) · [Türkçe](#türkçe)
+
+By **Abdulkadir Serdar**. The interface is Turkish for now (English UI is planned). / Arayüz şimdilik Türkçe.
 
 ![CI](https://github.com/serdarabdulkadir/nabiz/actions/workflows/ci.yml/badge.svg)
 ![License: MIT](https://img.shields.io/badge/license-MIT-black.svg)
-![macOS 15+](https://img.shields.io/badge/macOS-15%2B-black.svg)
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black.svg)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-black.svg)
 
 <br>
@@ -26,14 +28,18 @@ Local network only. No cloud, no account, end‑to‑end encrypted.
 
 ## Quick install
 
-**macOS** (15+, Apple Silicon & Intel) — paste into Terminal:
+**macOS** (14+, Apple Silicon & Intel) — paste into Terminal:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/serdarabdulkadir/nabiz/main/scripts/install-mac.sh | bash
 ```
 
+The script verifies the release `Nabiz-mac.zip.sha256` and the code signature (`codesign --verify --deep --strict`, Team ID `2D7AB2FL8C`; ad-hoc builds print a warning) before installing, and stops if either check fails.
+
 **Android** (8+) — download **`Nabiz.apk`** from the [latest release](https://github.com/serdarabdulkadir/nabiz/releases/latest) and open it on your phone.
 For automatic updates, add `https://github.com/serdarabdulkadir/nabiz` to [Obtainium](https://obtainium.imranr.dev).
+
+**Homebrew** (once the tap repo exists; see `dist/homebrew/README.md`): `brew install --cask serdarabdulkadir/nabiz/nabiz`
 
 Open Nabız on both devices on the same Wi‑Fi and confirm the 6‑digit code. Full walkthrough: [Setup, step by step](#setup-step-by-step).
 
@@ -53,7 +59,7 @@ Open Nabız on both devices on the same Wi‑Fi and confirm the 6‑digit code. 
 | **Aktar — file transfer** *(new in 0.6)* | Drop files on the **Aktar** tab, or pick them; accept incoming files from a notification. Saved to `~/Downloads/Nabız` | Share from Gallery or any app → **Nabız**; photos/videos land in the Gallery, other files in `Download/Nabız` |
 | **Remote actions** | — | Refresh, lock screen, sleep, wake display; Quick Settings tile |
 | **Alerts** | Battery, charging, storage, CPU, memory, thermal and connection alerts with per‑device thresholds, hysteresis and cool‑down | Same alert engine, shown on the phone |
-| **Look** | SwiftUI `MenuBarExtra`, Liquid Glass on macOS 26 (material fallback on 15), 6 menu bar styles | Jetpack Compose, light + dark, 5 notification designs |
+| **Look** | SwiftUI `MenuBarExtra`, Liquid Glass on macOS 26 (material fallback before 26), 6 menu bar styles | Jetpack Compose, light + dark, 5 notification designs |
 
 Honest numbers only: anything that can't be read is shown as `--`. Android 8+ doesn't expose CPU usage, so the phone has no CPU tile.
 
@@ -61,7 +67,7 @@ Honest numbers only: anything that can't be read is shown as `--`. Android 8+ do
 
 | Platform | Status |
 |---|---|
-| macOS 15+ (Apple Silicon & Intel) | ✅ Menu bar app |
+| macOS 14+ (Apple Silicon & Intel) | ✅ Menu bar app |
 | Android 8+ (Live Update on Android 16+) | ✅ App + live notification |
 | iOS | 🗺️ Planned — see [Roadmap](#roadmap) |
 
@@ -146,6 +152,15 @@ AirDrop‑style transfer between the Mac and the phone, over the same paired, en
 - **Mac → phone:** drop files on the **Aktar** tab of the panel, or tap **Dosya seç**. Photos go to `Pictures/Nabız`, videos to `Movies/Nabız`, everything else to `Download/Nabız`.
 - Files are sent byte for byte: no re‑encoding, EXIF and capture date kept, SHA‑256 checked, an interrupted transfer resumes where it stopped.
 - Incoming files ask first; **auto‑accept from the paired device** is an option (off by default).
+- **Browser (0.7):** for devices without the app (iPhone Safari, Windows, Linux). Panel → Aktar → **Tarayıcıdan bağlan** shows a QR code; the page is served by the Mac, works offline, and file names and contents are encrypted in the browser. Every new browser and every offer is approved on the Mac.
+- **Cloud room (Cloudflare):** the same QR now opens a free Cloudflare Workers site, so a phone on mobile data or another Wi‑Fi can still send and receive files. The site only relays bytes live and stores nothing; files, names and the Mac name are end‑to‑end encrypted (P‑256 + AES‑GCM, key in the QR's URL fragment). The local address stays available under **Aynı Wi‑Fi'da**. Source and protocol: `web/`, `docs/protokol.md` section 16.
+- **LocalSend (0.9):** the Mac shows up for, and sees, devices running [LocalSend](https://localsend.org) on the same network, in the same device row. Incoming offers are always asked first (no PIN). Turn it off in **Settings → Aktar → LocalSend cihazlarıyla paylaş**. Encryption: Nabız serves HTTPS with its own self‑signed certificate (no cost, no account), so transfers with LocalSend apps are encrypted in both directions; the certificate is checked against the announced fingerprint. Older or unencrypted LocalSend clients still work over plain HTTP on the same port and show as "LocalSend · şifresiz"; turn on **Yalnız şifreli bağlantı kabul et** to refuse them. Nabız ↔ Nabız and the browser path are always encrypted.
+- **Quick Share receive:** Android phones can send files, text and links to the Mac from the built-in **Share → Quick Share** menu, without Nabız on the phone. Receive only, same Wi-Fi only, visibility "Everyone". Every incoming share is asked first and shows the 4-digit PIN the phone displays. Turn it off in **Settings → Aktar → Quick Share ile alma**. Built only from Google's Apache-2.0 sources (google/nearby, google/ukey2).
+- **Remote room (0.10):** once paired, the phone and the Mac find each other anywhere, with no Tailscale and no QR: both meet in the same Cloudflare relay room, whose name and token are derived from the paired keys. The usual encrypted Nabız channel runs on top, so stats, notifications, calls, AI and Aktar all work remotely. The relay sees no content. Turn it off in **Settings → Remote access** (on by default). Protocol: `docs/protokol.md` section 17.
+- **Daily conveniences:** shared clipboard (text and images; password-manager items are never sent), open a link on the other device (Services menu "Telefonda aç" on the Mac, panel link field), screenshots sent to the other device automatically (off by default), **Find my phone** (rings at full volume even in silent mode), and a "Now playing" tile with media keys and volume for the phone. Each one has a switch in Settings. Protocol: `docs/protokol.md` section 18.
+- **Smart media keys:** volume, play and next / previous keys control whichever device is playing. If both are playing, keys stay on their own device; hold Option on the Mac to always keep them local. Needs Accessibility permission on the Mac and notification access on the phone. The Mac only sends "playing" and the volume level, never what you are listening to. Can be turned off in Settings.
+- **Since 0.11:** camera, document scan and remote control of the phone from the Mac; Mac notifications, files and screen on the phone; lock and wake the Mac; phone sensors and location; Android home-screen widget; charge limit alerts. Each has its own switch in Settings, sensitive ones off by default.
+- **Phone files, photo backup, SMS (Mac side, wave 2):** a **Dosyalar** tab in the Phone window to browse the phone's storage and download selected items (the phone sends them through Aktar, accepted without asking); **Settings → Fotoğraf yedekleme** to accept the phone's photo backup into `~/Pictures/Nabız Yedek/YYYY/MM` (off by default, same name and size is skipped); a **Mesajlar** tab to read and send SMS, with a new-message banner and inline reply. Every switch is off by default on the phone; nothing is written to disk except files you download and backed-up photos. Protocol: `docs/protokol.md` section 19.
 
 ### Privacy
 
@@ -176,12 +191,18 @@ swift build && swift test
 scripts/paketle.sh --ac                 # ~/Applications/Nabız.app, opens it
 UNIVERSAL=1 scripts/paketle.sh          # Intel + Apple Silicon build
 
-# Android (JDK 17)
+# Android (JDK 17): two flavors, "tam" (full, GitHub/Obtainium) and "play" (Google Play, see docs/play-surumu.md)
 cd android
-./gradlew assembleDebug testDebugUnitTest
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleTamDebug testTamDebugUnitTest testPlayDebugUnitTest
+adb install -r app/build/outputs/apk/tam/debug/app-tam-debug.apk
 # Release signing: create android/keystore.properties (storeFile, storePassword, keyAlias, keyPassword)
 ```
+
+Version lives in one place: the root `VERSION` file (line 1 = version, line 2 = build number). Run `scripts/surum-esitle.sh` after changing it.
+
+### Maintainers: release key backup
+
+The Android release keystore and `android/keystore.properties` never go into git. Keep at least two encrypted copies in different places (password manager + encrypted offline drive) and store the passwords separately. If the key is lost, existing users cannot update in place. For Play, enrol in Play App Signing so Google holds the app signing key. Details: `docs/play-surumu.md`.
 
 ### Project layout
 
@@ -195,8 +216,7 @@ assets/     logo sources, screenshots
 ### Roadmap
 
 - **iOS companion** — a SwiftUI app sharing `NabizCore` that shows the Mac (with a Live Activity). iOS doesn't allow an always‑on background connection, so it needs its own design.
-- SMS, clipboard and file transfer.
-- Home‑screen widget on Android.
+- Windows / Linux apps, F-Droid build without Google services (`dist/fdroid/NOTLAR.md`), Homebrew tap (`dist/homebrew/`).
 - Notarized macOS builds (needs a Developer ID certificate).
 
 ### Contributing
@@ -222,6 +242,15 @@ Run `swift test` and `./gradlew testDebugUnitTest` before opening a PR. A wire�
 - **Bildirimler (0.4'te yeni):** telefon bildirimleri panelde, Telefon penceresinde ve macOS bildirimi olarak görünür. Satır içinden ya da bildirimden **yanıt verebilir**, tek tek kapatabilir ya da tümünü kapatabilirsin.
 - **AI limitleri (0.5'te yeni):** Claude, Codex ve Cursor için 5 saatlik ve haftalık limitler, "bu hızla 33 dakikada tükenir" tahmini, %75/%90 ve sıfırlanma bildirimleri, araç başına birden çok hesap, menü çubuğunda AI sütunu ve 4 simge stili. Telefonda **AI** sekmesi. Mac'te **Ayarlar → AI**'dan açılır. [Bahadır Nuroğlu'nun AI Limit Tracker](https://github.com/bahadirnuroglu/ai_limit_tracker)'ından uyarlandı (MIT, izinli). Token'lar saklanmaz, telefona yalnız yüzdeler gider.
 - **Aktar (0.6'da yeni):** AirDrop gibi dosya aktarımı. Telefonda Galeri'den **Paylaş → Nabız**, Mac'te panelin **Aktar** sekmesine sürükle. Dosya bayt bayt aynı gider (sıkıştırma yok, EXIF ve çekim tarihi korunur), kopunca kaldığı yerden sürer. Mac'te `~/Downloads/Nabız`, telefonda fotoğraf/video Galeri'ye, diğerleri `Download/Nabız`. Gelen dosya önce sorulur; eşleşmiş cihazdan otomatik kabul isteğe bağlı.
+- **0.11'den beri:** telefonun kamerası, belge tarama ve uzaktan kumandası Mac'ten; telefonda Mac bildirimleri, dosyaları ve ekranı; Mac'i kilitle ve uyandır; telefon sensörleri ve konum; Android ana ekran widget'ı; şarj sınırı uyarıları. Hepsinin Ayarlar'da anahtarı var, hassas olanlar varsayılan kapalı.
+- **Telefon dosyaları, foto yedekleme, SMS (2. dalga, Mac tarafı):** Telefon penceresinde **Dosyalar** sekmesi telefonun depolamasına göz atar, seçilenleri indirir (telefon Aktar ile yollar, sormadan kabul edilir); **Ayarlar → Fotoğraf yedekleme** telefonun foto yedeğini `~/Pictures/Nabız Yedek/YYYY/AA` altına alır (varsayılan kapalı, aynı ad ve boyut atlanır); **Mesajlar** sekmesi SMS okur ve gönderir, yeni mesaj bildirimi ve satır içi yanıtla. Telefonda her anahtar varsayılan kapalıdır; indirdiğin dosyalar ve yedek fotoğraflar dışında diske bir şey yazılmaz. Protokol: `docs/protokol.md` bölüm 19.
+- **Tarayıcı (0.7):** uygulaması olmayan cihazlar için (iPhone Safari, Windows, Linux). Panel → Aktar → **Tarayıcıdan bağlan** QR kod gösterir; sayfayı Mac sunar, çevrimdışı çalışır, dosya adı ve içeriği tarayıcıda şifrelenir. Her yeni tarayıcı ve her teklif Mac'te onaylanır.
+- **Bulut oda (Cloudflare):** aynı QR artık ücretsiz bir Cloudflare Workers sitesini açar; telefon mobil veride ya da başka Wi‑Fi'dayken de dosya alıp gönderir. Site yalnız baytları canlı aktarır, hiçbir şey saklamaz; dosya, ad ve Mac adı uçtan uca şifrelidir (P‑256 + AES‑GCM, anahtar QR adresinin # kısmında). Yerel adres **Aynı Wi‑Fi'da** seçeneğinde kalır. Kaynak ve protokol: `web/`, `docs/protokol.md` bölüm 16.
+- **LocalSend (0.9):** Mac, aynı ağdaki [LocalSend](https://localsend.org) cihazlarına görünür ve onları aynı cihaz sırasında görür. Gelen teklif her zaman sorulur (PIN yok). **Ayarlar → Aktar → LocalSend cihazlarıyla paylaş** ile kapatılır. Şifreleme: Nabız kendi ürettiği sertifikayla HTTPS sunar (ücretsiz, hesap gerekmez); LocalSend uygulamalarıyla aktarım iki yönde de şifrelidir, sertifika duyurulan parmak iziyle doğrulanır. Eski ya da şifresiz LocalSend istemcileri aynı portta düz HTTP ile çalışmaya devam eder ve "LocalSend · şifresiz" görünür; **Yalnız şifreli bağlantı kabul et** ile reddedilir. Nabız ↔ Nabız ve tarayıcı yolu her zaman şifreli.
+- **Quick Share ile alma:** Android telefonlar yerleşik **Paylaş → Quick Share** menüsünden, telefonda Nabız olmadan Mac'e dosya, metin ve bağlantı gönderebilir. Yalnız alma, yalnız aynı Wi-Fi, görünürlük "Herkes". Gelen her paylaşım sorulur ve telefonda görünen 4 haneli PIN gösterilir. **Ayarlar → Aktar → Quick Share ile alma** ile kapatılır. Yalnız Google'ın Apache-2.0 kaynaklarından (google/nearby, google/ukey2) yazıldı.
+- **Uzak oda (0.10):** eşleştikten sonra telefon ve Mac, Tailscale ya da QR olmadan her yerden birbirini bulur: ikisi de adı ve anahtarı eşleşme anahtarlarından türetilen aynı Cloudflare oda rölesinde buluşur. Üstünde her zamanki şifreli Nabız kanalı çalışır; durum, bildirim, arama, AI ve Aktar uzaktan da çalışır. Röle içeriği göremez. **Ayarlar → Uzaktan erişim** ile kapatılır (varsayılan açık). Protokol: `docs/protokol.md` bölüm 17.
+- **Günlük kolaylıklar:** ortak pano (metin ve resim; parola yöneticisi içerikleri asla gönderilmez), linki öbür cihazda aç (Mac'te Hizmetler menüsü "Telefonda aç", panelde link alanı), ekran görüntülerini otomatik karşıya gönder (varsayılan kapalı), **Telefonu bul** (sessiz modda bile tam sesle çalar) ve telefon için medya tuşları ve ses içeren "Şimdi çalıyor" karosu. Hepsinin Ayarlar'da anahtarı var. Protokol: `docs/protokol.md` bölüm 18.
+- **Akıllı medya tuşları:** medya hangi cihazda çalıyorsa öbürünün ses, oynat ve ileri / geri tuşları onu yönetir. İkisi de çalıyorsa tuşlar kendi cihazında kalır; Mac'te Option basılıyken hep yereldir. Mac için Erişilebilirlik izni, telefonda çalanı görmek için bildirim erişimi gerekir. Mac telefona yalnız "çalıyor" bilgisini ve ses düzeyini yollar, ne dinlediğini yollamaz. Ayarlardan kapatılabilir.
 - **Uyarılar:** pil, şarj, depolama, CPU, bellek, ısınma ve bağlantı için cihaz başına eşik.
 
 Uydurma değer yoktur: okunamayan her şey `--` görünür. Android 8 ve sonrası CPU kullanımını vermediği için telefonda CPU karosu yoktur.
@@ -234,7 +263,8 @@ Uydurma değer yoktur: okunamayan her şey `--` görünür. Android 8 ve sonras�
    ```bash
    curl -fsSL https://raw.githubusercontent.com/serdarabdulkadir/nabiz/main/scripts/install-mac.sh | bash
    ```
-   Komut son sürümü indirir, `Nabız.app`'i `/Applications` klasörüne koyar ve açar.
+   Komut son sürümü indirir, `Nabiz-mac.zip.sha256` ile SHA-256'yı ve `codesign --verify --deep --strict` ile imzayı (Team ID `2D7AB2FL8C`; ad-hoc imzada uyarı) doğrular, `Nabız.app`'i `/Applications` klasörüne koyar ve açar. Doğrulama geçmezse kurulum durur.
+   Yayın yapan için: `mac/scripts/paketle.sh --zip` zip ile birlikte `.sha256` dosyasını `dist/` altına üretir; ikisi de sürüme eklenmelidir.
 2. Menü çubuğunda Nabız simgesi çıkar. Tıklayınca panel açılır.
 3. macOS **Yerel Ağ** ve **Bildirimler** izni sorduğunda izin ver.
 
@@ -300,4 +330,6 @@ Protokolün tamamı: [`docs/protokol.md`](docs/protokol.md).
 | Aramayı bitir çalışmıyor | Bazı Xiaomi sürümleri başka uygulamanın aramayı bitirmesini kısıtlar. Yanıtla ve reddet genelde çalışır. |
 | "Farklı sürüm" uyarısı | İki uygulamayı da aynı sürüme güncelle. |
 
-Kaynaktan derleme ve proje yapısı için yukarıdaki İngilizce bölüme bak. Lisans: MIT.
+Geliştirici: **Abdulkadir Serdar**. Arayüz şimdilik yalnız Türkçe; İngilizce arayüz planlanıyor.
+
+Kaynaktan derleme, sürüm numarası ve imza anahtarı yedeği için yukarıdaki İngilizce bölüme bak. Lisans: MIT.

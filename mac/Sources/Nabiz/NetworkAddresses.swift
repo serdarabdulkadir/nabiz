@@ -11,6 +11,36 @@ enum NetworkAddresses {
         await Task.detached { Info(localIP: localIPv4(), tailscaleIP: tailscaleIPv4()) }.value
     }
 
+    /// QR eslesme (docs/protokol.md bolum 24.1): ayakta olan tum IPv4 arayuzleri (loopback ve 169.254 haric) + Tailscale,
+    /// `host:port` olarak, en0 once. Tekrarsiz.
+    static func qrHosts(port: UInt16) async -> [String] {
+        await Task.detached { () -> [String] in
+            var ips = allIPv4()
+            if let ts = tailscaleIPv4(), !ips.contains(ts) { ips.append(ts) }
+            return ips.map { "\($0):\(port)" }
+        }.value
+    }
+
+    private static func allIPv4() -> [String] {
+        var head: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&head) == 0, let first = head else { return [] }
+        defer { freeifaddrs(head) }
+        var list: [(name: String, ip: String)] = []
+        for ptr in sequence(first: first, next: { $0.pointee.ifa_next }) {
+            let ifa = ptr.pointee
+            guard let sa = ifa.ifa_addr, sa.pointee.sa_family == UInt8(AF_INET) else { continue }
+            let flags = Int32(ifa.ifa_flags)
+            guard flags & IFF_UP != 0, flags & IFF_RUNNING != 0, flags & IFF_LOOPBACK == 0 else { continue }
+            var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            guard getnameinfo(sa, socklen_t(sa.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 else { continue }
+            let ip = String(decoding: host.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+            guard !ip.hasPrefix("169.254."), !list.contains(where: { $0.ip == ip }) else { continue }
+            list.append((String(cString: ifa.ifa_name), ip))
+        }
+        return list.sorted { ($0.name == "en0" ? 0 : $0.name.hasPrefix("en") ? 1 : 2) < ($1.name == "en0" ? 0 : $1.name.hasPrefix("en") ? 1 : 2) }
+            .map(\.ip)
+    }
+
     private static func localIPv4() -> String? {
         var head: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&head) == 0, let first = head else { return nil }

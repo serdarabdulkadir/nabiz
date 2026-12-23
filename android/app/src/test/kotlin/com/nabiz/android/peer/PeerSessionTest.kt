@@ -53,7 +53,7 @@ class PeerSessionTest {
         assertTrue(ev.any { it is PeerEvent.Closed && it.reason == CloseReason.SAS_REJECTED })
 
         val other = P256.generate()
-        val mac2 = Side(PeerRole.MAC, "Mac", null, mk, 1)
+        val mac2 = Side(PeerRole.MAC, "Mac", pk.second, mk, 1)
         val phone2 = Side(PeerRole.TELEFON, "Tel", other.second, pk, 2)   // yanlis pin
         mac2.events += mac2.session.start(); phone2.events += phone2.session.start()
         pump(mac2, phone2)

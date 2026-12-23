@@ -16,22 +16,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import java.net.InetAddress
 
-/** Bulunan Mac'in kaynagi: yerel ag (NSD/UDP), hotspot arayuzu (ap0 vb.) ya da kayitli son adres. */
-enum class MacSource { LAN, HOTSPOT, LAST }
-
-data class MacService(
-    val serviceName: String, val id: String, val name: String, val host: InetAddress, val port: Int,
-    val source: MacSource = MacSource.LAN,
-    /** Son gorulme (epoch ms); 60 sn gorulmeyen listeden duser. */
-    val lastSeen: Long = 0L,
-)
-
 /**
  * Mac kesfi: `_nabiz._tcp` Bonjour/NSD (TXT: ad, surum, id) + UDP yayin + kayitli son adres.
  * Sonuclar `id` ile birlestirilir; `restart` listeyi silmez, 60 sn gorulmeyen duser.
  */
 @Suppress("DEPRECATION")
-class MacDiscovery(context: Context) {
+class MacDiscovery(context: Context) : EsKesif {
     private val appCtx = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var udpJob: Job? = null
@@ -42,7 +32,7 @@ class MacDiscovery(context: Context) {
 
     private val nsd = context.applicationContext.getSystemService(Context.NSD_SERVICE) as NsdManager
     private val _found = MutableStateFlow<List<MacService>>(emptyList())
-    val found: StateFlow<List<MacService>> = _found.asStateFlow()
+    override val found: StateFlow<List<MacService>> = _found.asStateFlow()
 
     private val lock = Any()
     private var listener: NsdManager.DiscoveryListener? = null
@@ -54,11 +44,11 @@ class MacDiscovery(context: Context) {
     }
 
     /** Kayitli son adres: listeye "Son adres" olarak girer, baglanti ilk onu dener. */
-    fun injectLast(id: String, name: String, host: InetAddress, port: Int) =
+    override fun injectLast(id: String, name: String, host: InetAddress, port: Int) =
         upsert(MacService("last:$id", id, name, host, port, MacSource.LAST, System.currentTimeMillis()))
 
     /** Bu id'nin tum kayitlarini kaldirir (baglanti denemesi basarisiz: bayat adres). */
-    fun forget(id: String) { _found.update { l -> l.filterNot { it.id == id } } }
+    override fun forget(id: String) { _found.update { l -> l.filterNot { it.id == id } } }
 
     fun dropLast(id: String) { _found.update { DiscoveryMerge.dropLast(it, id) } }
 
@@ -121,7 +111,7 @@ class MacDiscovery(context: Context) {
     }
 
     /** Kesfi bastan baslatir (NSD + UDP seri yeniden); bulunan Mac listesi korunur. */
-    fun restart() {
+    override fun restart() {
         stopDiscovery()
         udpJob?.cancel(); udpJob = null   // ag geri cagrisi kalir (yeniden kaydi onAvailable'i tetikleyip dongu yapar)
         start()

@@ -1,8 +1,13 @@
-// Telefon kanali modeli: oturum yasam dongusu, SAS, telefonun Snapshot'i, telefondan gelen komutlar.
-// Protokol: docs/protokol.md (PeerSession aga bagli olmayan durum makinesidir; baytlar PeerServer'dan gelir).
+// Bir esin (eslesmis telefonun) durumu: Snapshot'i, telefon verisi, o esten gelen komutlar ve o ese gonderim.
+// Sunucu, oturumlar, eslesme ve es listesi EsYonetici'dedir. Protokol: docs/protokol.md.
 import SwiftUI
 import SystemConfiguration
 import NabizCore
+
+/// Teshis satirinda cozum dugmesi gerektiren kopus nedenleri (docs/protokol.md bolum 24.4).
+enum PhoneLinkReason: Equatable {
+    case anahtarDegisti, surumUyumsuz
+}
 
 enum PhoneLink: Equatable {
     case dinliyor            // baglanti yok
@@ -13,19 +18,37 @@ enum PhoneLink: Equatable {
 
 @MainActor @Observable
 final class PhoneModel {
-    static let shared = PhoneModel()
+    /// Arayuzun okudugu "secili es" cephesi.
+    static var shared: PhoneModel { EsYonetici.shared.secili }
 
-    private(set) var link: PhoneLink = .dinliyor
-    private(set) var sas: String?
-    private(set) var listenError: String?
-    private(set) var lastError: String?
-    private(set) var paired: PairedPhone?
+    /// Bu nesnenin esi (acik anahtar); eslesme yoksa nil. Yalniz EsYonetici yazar.
+    var es: Data?
+    /// Yalniz EsYonetici yazar.
+    var link: PhoneLink = .dinliyor
+    // Eslesme ve dinleyici durumu eslerden bagimsizdir (EsYonetici).
+    var sas: String? { EsYonetici.shared.sas }
+    var listenError: String? { EsYonetici.shared.listenError }
+    var lastError: String? { EsYonetici.shared.lastError }
+    /// Son kopusun cozum gerektiren nedeni (bolum 24.4 teshis satiri); yeni oturum kurulunca silinir.
+    var kopmaNedeni: PhoneLinkReason? { EsYonetici.shared.kopmaNedeni }
+    var paired: PairedPhone? { es.flatMap { EsYonetici.shared.eslesmis($0) } }
     private(set) var phoneName: String?
     private(set) var phoneModel: String?
+    /// Aktif oturumdaki telefonun cihazId'si ve adresi (hello'dan); LocalSend cift avatar filtresi icin.
+    private(set) var phoneDeviceId: String?
+    private(set) var phoneHost: String?
     private(set) var snapshot: Snapshot?
     private(set) var lastSeen: Date?
     /// Son 5 RTT olcumunun ortancasi (ms); olcum yoksa nil.
     private(set) var latencyMs: Int?
+    /// Aktif oturum uzak oda uzerinden mi (docs/protokol.md bolum 17); yerelde false.
+    private(set) var remote = false
+    /// Telefonu bul calisiyor mu (18.4) ve telefonun "Simdi caliyor" durumu (18.5, yalniz bellekte).
+    private(set) var finding = false
+    private(set) var media: MedyaDurum?
+    /// Telefon kontrolu (bolum 21): son `tel.state` ve son komutun sonucu (yalniz bellekte).
+    private(set) var telState: TelState?
+    private(set) var telSonuc: (eylem: TelEylem, sonuc: TelSonuc)?
 
     // Telefon verisi (bolum 10): yalniz bellekte; baglanti kopunca / izin kapaninca silinir.
     private(set) var perm = PermState()
@@ -46,21 +69,15 @@ final class PhoneModel {
     func icon(for paket: String) -> NSImage? { icons[paket] }
     func contact(for number: String?) -> ContactRecord? { contacts.match(number: number) }
 
-    @ObservationIgnored private let store = PeerStore()
-    @ObservationIgnored private let server = PeerServer()
-    @ObservationIgnored private let discovery = DiscoveryResponder()
-    @ObservationIgnored private var sessions: [Int: PeerSession] = [:]   // baglanti kimligi -> oturum (aktif + aday)
-    @ObservationIgnored private var openedAts: [Int: Date] = [:]
-    @ObservationIgnored private var sasSinces: [Int: Date] = [:]
-    @ObservationIgnored private var started = false
     @ObservationIgnored private var statsTask: Task<Void, Never>?
     @ObservationIgnored private var housekeeping: Task<Void, Never>?
     @ObservationIgnored private var interval = 10
-    @ObservationIgnored private var lastReceived = Date()
-    @ObservationIgnored private var lastSent = Date()
+    @ObservationIgnored var lastReceived = Date()
+    @ObservationIgnored var lastSent = Date()
     @ObservationIgnored private var rtt = RTTTracker()
-    @ObservationIgnored private var lastPing = Date()
+    @ObservationIgnored var lastPing = Date()
     @ObservationIgnored private var requestId = 100
+    @ObservationIgnored private var findTask: Task<Void, Never>?
     @ObservationIgnored private var lastAISent: (at: Date, providers: [AIWireProvider])?
     @ObservationIgnored private var aiPendingSend = false
     @ObservationIgnored private var repliedAt: [String: Date] = [:]   // Mac'ten yanitlanan anahtar -> an (banner bastirma)
@@ -72,43 +89,16 @@ final class PhoneModel {
 
     var isConnected: Bool { link == .bagli }
 
-    func start() {
-        guard !started else { return }
-        started = true
-        paired = store.pairedPhone()
-        server.onOpen = { [weak self] id in self?.opened(id) }
-        server.onData = { [weak self] id, data in self?.received(id, data) }
-        server.onClose = { [weak self] id, wasActive in self?.closed(id, wasActive: wasActive) }
-        server.onListenState = { [weak self] err in self?.listenError = err }
-        let mon = MacStateMonitor.shared
-        mon.onChange = { [weak self] k, e, u in self?.sendMacState(k, e, u) }
-        mon.start()
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { CallBubbleController.shared.update(); PhoneModel.shared.aiChanged() }
-        }
-        startHousekeeping()
-        AIStore.shared.onChange = { [weak self] in self?.aiChanged() }
-        server.start(name: Self.computerName(), deviceId: store.deviceId())
-        let srv = server
-        discovery.start(deviceId: store.deviceId(), name: Self.computerName()) { srv.tcpPort }
-    }
+    func start() { EsYonetici.shared.start() }
 
     // MARK: Disaridan cagrilar
 
-    func confirmSAS(accepted: Bool) {
-        guard link == .sasBekliyor, let cid = server.slots.candidate, var s = sessions[cid] else { return }
-        let out = s.confirmSAS(accepted: accepted)
-        sessions[cid] = s
-        apply(out, from: cid)
-    }
+    var eslesBilgisi: (id: String, ad: String, pk: Data, port: UInt16) { EsYonetici.shared.eslesBilgisi }
 
-    /// Eslesmeyi unut: pin silinir, baglanti kapanir.
-    func forget() {
-        store.forgetPairedPhone()
-        paired = nil
-        lastError = nil
-        server.closeAll()
-    }
+    func confirmSAS(accepted: Bool) { EsYonetici.shared.confirmSAS(accepted: accepted) }
+
+    /// Bu esle eslesmeyi unut: pin silinir, baglanti kapanir.
+    func forget() { if let es { EsYonetici.shared.unut(es) } }
 
     /// Mac paneli acildi/kapandi: telefona yeni `sub` gonderilir (2 sn / 10 sn).
     func panelOpenChanged(_ open: Bool) {
@@ -116,125 +106,101 @@ final class PhoneModel {
         send(.sub(aralikSn: open ? 2 : 10))
     }
 
-    // MARK: Baglanti
-
-    private func opened(_ id: Int) {
-        let model = [SystemInfo.modelName(), SystemInfo.chipName()].compactMap { $0 }
-        let hello = PeerHello(ad: Self.computerName(), surum: Self.appVersion, cihazId: store.deviceId(), platform: "mac",
-                              model: model.isEmpty ? nil : (model.count == 2 ? "\(model[0]) (\(model[1]))" : model[0]))
-        var s = PeerSession(role: .mac, identity: store.identity(), hello: hello, pinnedPeerKey: store.pairedPhone()?.key)
-        let out = s.start()
-        sessions[id] = s
-        openedAts[id] = Date()
-        if server.slots.active == nil { lastError = nil }
-        refreshLink()
-        apply(out, from: id)
-    }
-
-    private func received(_ id: Int, _ data: Data) {
-        guard var s = sessions[id] else { return }
-        if id == server.slots.active { lastReceived = Date() }
-        let out = s.receive(data)
-        sessions[id] = s
-        apply(out, from: id)
-    }
-
-    private func closed(_ id: Int, wasActive: Bool) {
-        sessions[id] = nil; openedAts[id] = nil; sasSinces[id] = nil
-        if wasActive { endActiveSession() }
-        refreshLink()
-    }
-
     // MARK: Aktar koprusu (AktarModel kullanir)
 
-    /// Aktif oturumun Aktar anahtar malzemesi (okm[0..64)); oturum yoksa nil.
-    var aktarKeyMaterial: Data? {
-        guard let a = server.slots.active else { return nil }
-        return sessions[a]?.aktarKeyMaterial
-    }
-    /// Aktif oturumdaki telefonun adresi (normallestirilmis).
-    var aktarPeerHost: String? { server.slots.active.flatMap { server.remoteHost(of: $0) } }
-    func sendAktar(_ message: PeerMessage) { send(message) }
+    /// Bu esin aktif oturumunun Aktar anahtar malzemesi (okm[0..64)); oturum yoksa nil.
+    var aktarKeyMaterial: Data? { es.flatMap { EsYonetici.shared.aktarAnahtari($0) } }
+    /// Bu esin baglandigi adres (normallestirilmis).
+    var aktarPeerHost: String? { es.flatMap { EsYonetici.shared.adres($0) } }
+    /// Gunluk kolayliklar (bolum 18) mesajlari: bu ese.
+    func sendGunluk(_ message: PeerMessage) { send(message) }
 
-    /// Aktif oturum bitti (kapandi ya da yenisi devraldi): eski veri yaniltmasin, karolar gosterilmez; son gorulme kalir.
-    private func endActiveSession() {
+    /// Telefon kontrolu (bolum 21): komutu yollar; sonuc `tel.cmd.result` ile gelir.
+    func telefonKomutu(_ eylem: TelEylem) {
+        guard link == .bagli else { return }
+        telSonuc = nil
+        send(.telCmd(eylem))
+    }
+
+    /// Telefon kontrolu yanitlari (bolum 21).
+    private func telSonucGeldi(_ eylem: TelEylem, _ sonuc: TelSonuc) {
+        telSonuc = (eylem, sonuc)
+        // Zil modu degisince telefon tel.state de yollar; sonuc tamam degilse eski durum kalir.
+    }
+
+    /// Telefonu bul (18.4): telefon `sure` sn calar; `bul.dur` gelince ya da sure dolunca biter.
+    func findPhone(sure: Int = BulSinir.varsayilanSn) {
+        guard link == .bagli else { return }
+        finding = true
+        send(.bul(sure: sure))
+        findTask?.cancel()
+        findTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(sure + 5))
+            guard !Task.isCancelled else { return }
+            self?.finding = false
+        }
+    }
+
+    func stopFinding() {
+        finding = false
+        findTask?.cancel(); findTask = nil
+        send(.bulDur)
+    }
+
+    /// Bu esin oturumu bitti (kapandi ya da yenisi devraldi): eski veri yaniltmasin, karolar gosterilmez; son gorulme kalir.
+    /// `es`: biten oturumun esi.
+    func oturumBitti(es: Data) {
         statsTask?.cancel(); statsTask = nil
-        AktarModel.shared.sessionEnded()
+        AktarModel.shared.sessionEnded(es: es)
         snapshot = nil
+        finding = false; findTask?.cancel(); findTask = nil
+        media = nil
+        telState = nil; telSonuc = nil
+        remote = false
         rtt.reset(); latencyMs = nil
-        clearPhoneData()
+        phoneDeviceId = nil; phoneHost = nil
+        clearPhoneData(es: es)
     }
 
-    /// Gorunen baglanti durumu: aktif varsa bagli, yoksa adayin el sikisma / SAS asamasi, yoksa dinliyor.
-    private func refreshLink() {
-        if server.slots.active != nil {
-            link = .bagli
-        } else if let c = server.slots.candidate, let s = sessions[c] {
-            link = s.state == .sasBekliyor ? .sasBekliyor : .elSikisma
-        } else {
-            link = .dinliyor
-        }
-        if link != .sasBekliyor { sas = nil; SASPrompt.hide() }
+    /// Oturum dogrulandi: baslangic mesajlari.
+    func oturumKuruldu(ad: String, remote uzak: Bool) {
+        lastReceived = Date(); lastSent = Date()
+        interval = 10
+        rtt.reset(); latencyMs = nil
+        remote = uzak
+        phoneName = ad
+        lastSeen = Date()
+        send(.sub(aralikSn: MonitorModel.shared.panelOpen ? 2 : 10))
+        sendStats(id: nil)
+        macDurumu(MacStateMonitor.shared.locked, MacStateMonitor.shared.screenOff, false)
+        lastAISent = nil
+        sendAIState()
+        sendPing()
+        restartStatsLoop()
     }
 
-    private func apply(_ out: PeerSessionOutput, from id: Int) {
-        for f in out.frames { server.send(f, to: id); if id == server.slots.active { lastSent = Date() } }
-        for e in out.events { handle(e, from: id) }
-    }
-
-    private func handle(_ event: PeerSessionEvent, from id: Int) {
-        switch event {
-        case .sasGerekli(let code, _):
-            sas = code; sasSinces[id] = Date(); SASPrompt.show(code: code)
-            refreshLink()
-        case .kuruldu(let key, let name):
-            // Aday dogrulandi: eski oturum (varsa) kapanir, aday aktif olur.
-            let r = server.promote(id)
-            guard r.promoted else { server.close(id); return }
-            if let old = r.replaced { sessions[old] = nil; openedAts[old] = nil; sasSinces[old] = nil; endActiveSession() }
-            lastReceived = Date(); lastSent = Date(); lastError = nil
-            interval = 10
-            rtt.reset(); latencyMs = nil
-            refreshLink()
-            if store.pairedPhone()?.key != key { store.savePairedPhone(PairedPhone(key: key, name: name, model: nil)) }
-            paired = store.pairedPhone()
-            phoneName = name
-            lastSeen = Date()
-            send(.sub(aralikSn: MonitorModel.shared.panelOpen ? 2 : 10))
-            sendStats(id: nil)
-            sendMacState(MacStateMonitor.shared.locked, MacStateMonitor.shared.screenOff, false)
-            lastAISent = nil
-            sendAIState()
-            sendPing()
-            restartStatsLoop()
-        case .mesaj(let env):
-            guard id == server.slots.active else { return }
-            handle(env)
-        case .bilinmeyenTip:
-            guard id == server.slots.active else { return }
-            send(.error(PeerError(kod: "bilinmeyen_tip")))
-        case .kapandi(let err):
-            if let text = Self.describe(err) { lastError = text }
-            server.close(id)
-        }
-    }
-
-    private func handle(_ env: PeerEnvelope) {
+    /// Bu esin aktif oturumundan gelen mesaj.
+    func mesaj(_ env: PeerEnvelope) {
+        guard let es else { return }
         lastSeen = Date()
         switch env.message {
         case .hello(let h):
             phoneName = h.ad; phoneModel = h.model
-            if var p = store.pairedPhone() {
-                p.name = h.ad; p.model = h.model
-                store.savePairedPhone(p); paired = p
-            }
+            phoneDeviceId = h.cihazId
+            phoneHost = EsYonetici.shared.adres(es)
+            EsYonetici.shared.helloGeldi(h, es: es)
         case .ping: send(.pong, id: env.id)
         case .pong:
             if rtt.pongReceived(id: env.id, at: ProcessInfo.processInfo.systemUptime) != nil { latencyMs = rtt.medianMs }
         case .cmdResult, .macState: break
         case .error(let e):
             // Izin yokken istek islenmez: bekleyen yukleme bayragi takili kalmasin.
+            if e.kod == "yol_gecersiz" { DosyaModel.shared.yolGecersizGeldi(es: es) }
+            if e.kod == "zaman_asimi" { KonumModel.shared.hataGeldi(e.kod, es: es) }
             guard e.kod == "izin_yok" else { break }
+            if e.mesaj == "dosyalar" { DosyaModel.shared.izinYokGeldi(es: es) }
+            if e.mesaj == "sms" { SmsModel.shared.izinYokGeldi(es: es) }
+            if e.mesaj == "konum" { KonumModel.shared.hataGeldi(e.kod, es: es) }
             if e.mesaj == "kisiler" { contactsLoading = false; contactsDirty = false }
             if e.mesaj == "aramaGecmisi" { callLogLoading = false; callLogDirty = false }
         case .permState(let p): applyPerm(p)
@@ -255,23 +221,52 @@ final class PhoneModel {
             cacheIcon(n)
             let changed = feed.posted(n)
             let recentlyReplied = repliedAt[n.anahtar].map { Date().timeIntervalSince($0) < 10 } ?? false
-            if changed && !recentlyReplied { AlertCenter.shared.phoneNotification(n) }
+            if changed && !recentlyReplied { AlertCenter.shared.phoneNotification(n, es: es) }
         case .notifRemoved(let key):
             feed.removed(key)
-            AlertCenter.shared.removePhoneNotifications(keys: [key])
+            AlertCenter.shared.removePhoneNotifications(keys: [key], es: es)
         case .notifResult(let key, let result): replyResults[key] = result
         case .aiSync(let force):
             // Yenileme bitince (gerekmediyse hemen) ai.state, 10 sn kisitina takilmadan yalniz bu yanit icin.
             AIStore.shared.sync(force: force) { [weak self] in self?.sendAIState(always: true) }
-        case .aktarTeklif(let t): AktarModel.shared.offerReceived(t)
-        case .aktarYanit(let y): AktarModel.shared.replyReceived(y)
-        case .aktarIptal(let i): AktarModel.shared.cancelReceived(i)
-        case .aktarBitti(let b): AktarModel.shared.doneReceived(b)
+        case .aktarTeklif(let t): AktarModel.shared.offerReceived(t, es: es)
+        case .aktarYanit(let y): AktarModel.shared.replyReceived(y, es: es)
+        case .aktarIptal(let i): AktarModel.shared.cancelReceived(i, es: es)
+        case .aktarBitti(let b): AktarModel.shared.doneReceived(b, es: es)
+        case .pano(let p): Gunluk.shared.panoGeldi(p, es: es)
+        case .linkAc(let u): Gunluk.shared.linkGeldi(u, es: es)
+        case .bul: break   // mac->tel yonu; telefondan gelmez
+        case .bulDur: finding = false; findTask?.cancel(); findTask = nil
+        case .medyaDurum(let d):
+            media = d.bos ? nil : d
+            MedyaTuslari.shared.karsiDurum(es: es, caliyor: d.caliyor == true)
+        case .medyaKomut(let k): Gunluk.shared.medyaKomutu(k, es: es)
+        case .dosyaSayfa(let v): DosyaModel.shared.sayfaGeldi(v, es: es)
+        case .dosyaKucuk(let v): DosyaModel.shared.kucukGeldi(v, es: es)
+        case .yedekDurum(let v): YedekModel.shared.durumGeldi(v, es: es)
+        case .smsKonusmaSayfa(let v): SmsModel.shared.konusmaSayfaGeldi(v, es: es)
+        case .smsMesajSayfa(let v): SmsModel.shared.mesajSayfaGeldi(v, es: es)
+        case .smsGelen(let v): SmsModel.shared.gelen(v, es: es)
+        case .smsSonuc(let v): SmsModel.shared.sonucGeldi(v, es: es)
+        case .telState(let v): telState = v
+        case .telCmdResult(let e, let r): telSonucGeldi(e, r)
+        case .telCmd: break   // mac->tel yonu; telefondan gelmez
+        case .kameraDurum(let d): KameraModel.shared.durumGeldi(d, es: es)
+        case .kameraKapat: KameraModel.shared.uzakKapatti(es: es)
+        case .kumandaFare, .kumandaTik, .kumandaKaydir, .kumandaKlavye, .kumandaMutlak: KumandaAlici.shared.isle(env.message, es: es)
+        case .kameraAc, .kameraAyar, .kameraFoto, .taraIste, .kumandaDurum: break   // mac->tel yonu; telefondan gelmez
+        case .macdosyaListe, .macdosyaIste, .macdosyaKucuk, .macdosyaOnizle: MacDosyaSunucu.shared.isle(env.message, id: env.id, es: es)
+        case .ekranIste(let i): EkranPaylasim.shared.isle(i, id: env.id, es: es)
+        case .konum(let k): KonumModel.shared.geldi(k, es: es)
+        case .macNotif, .macdosyaSayfa, .macdosyaOnizleme, .ekranGoruntu, .konumIste: break   // mac->tel yonu; telefondan gelmez
+        case .eslesQr, .eslesTamam: break   // yalniz oturum kurulmadan (PeerSession isler)
+        case .eslesUnut: break   // bolum 26.4; simdilik yok sayilir (davranis degismez)
+        case .dosyaListe, .dosyaIste, .smsKonusmalar, .smsMesajlar, .smsGonder: break   // mac->tel yonu; telefondan gelmez
         case .callAnswer, .callReject, .callHangup, .callDial, .contactsSync, .callLogSync,
              .notifDismiss, .notifClear, .notifReply, .aiState: break   // mac->tel yonu; telefondan gelmez
         case .stats(let s):
             snapshot = s
-            AlertCenter.shared.phoneSnapshot(s, ready: link == .bagli, name: phoneName ?? paired?.name)
+            AlertCenter.shared.phoneSnapshot(s, ready: link == .bagli, name: phoneName ?? paired?.name, es: es)
         case .sub(let n):
             interval = n
             restartStatsLoop()
@@ -284,12 +279,13 @@ final class PhoneModel {
 
     private func nextId() -> Int { requestId += 1; return requestId }
 
-    private func clearPhoneData() {
+    private func clearPhoneData(es: Data) {
         perm = PermState()
         callState = CallState(durum: .bosta); callStartedAt = nil
         feed.clear(); icons = [:]; replyResults = [:]; repliedAt = [:]
         clearContacts(); clearCallLog()
-        AlertCenter.shared.removePhoneNotifications(keys: nil)
+        DosyaModel.shared.sifirla(es: es); SmsModel.shared.sifirla(es: es); YedekModel.shared.sifirla(es: es)
+        AlertCenter.shared.removePhoneNotifications(keys: nil, es: es)
         CallBubbleController.shared.update()
     }
 
@@ -306,7 +302,7 @@ final class PhoneModel {
         perm = p
         if !p.bildirimler {
             feed.clear(); icons = [:]; replyResults = [:]
-            AlertCenter.shared.removePhoneNotifications(keys: nil)
+            if let es { AlertCenter.shared.removePhoneNotifications(keys: nil, es: es) }
         }
         if !p.kisiler { clearContacts() } else if !contactsLoaded && !contactsLoading { requestContacts(from: 0) }
         if !p.aramaGecmisi { clearCallLog() } else if !callLogLoaded && !callLogLoading { requestCallLog(from: 0) }
@@ -421,17 +417,10 @@ final class PhoneModel {
     // MARK: Gonderim
 
     private func send(_ message: PeerMessage, id: Int? = nil) {
-        guard let aid = server.slots.active, var s = sessions[aid] else { return }
-        do {
-            let frame = try s.send(PeerEnvelope(message, id: id))
-            sessions[aid] = s
-            server.send(frame, to: aid); lastSent = Date()
-        } catch {
-            server.close(aid)
-        }
+        EsYonetici.shared.gonder(message, es: es, id: id)
     }
 
-    private func sendMacState(_ locked: Bool, _ screenOff: Bool, _ sleeping: Bool) {
+    func macDurumu(_ locked: Bool, _ screenOff: Bool, _ sleeping: Bool) {
         guard link == .bagli else { return }
         send(.macState(kilitli: locked, ekranKapali: screenOff, uykuyaGidiyor: sleeping))
     }
@@ -453,34 +442,7 @@ final class PhoneModel {
         }
     }
 
-    /// Aday: el sikisma 10 sn, SAS onayi 60 sn zaman asimi. Aktif: ping 15 sn, 45 sn sessizlikte kapat.
-    private func startHousekeeping() {
-        housekeeping?.cancel()
-        housekeeping = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(2))
-                guard let self, !Task.isCancelled else { return }
-                self.tick()
-            }
-        }
-    }
-
-    private func tick() {
-        let now = Date()
-        for (id, s) in Array(sessions) where id != server.slots.active {
-            if s.state == .elSikismaBekliyor, now.timeIntervalSince(openedAts[id] ?? now) > ConnectionSlots.candidateTimeout {
-                lastError = "El sıkışma zaman aşımı"; server.close(id)
-            } else if s.state == .sasBekliyor, now.timeIntervalSince(sasSinces[id] ?? now) > 60 {
-                lastError = "Eşleşme onayı zaman aşımı"; server.close(id)
-            }
-        }
-        if let aid = server.slots.active {
-            if now.timeIntervalSince(lastReceived) > 45 { lastError = "Telefondan yanıt yok"; server.close(aid); return }
-            if now.timeIntervalSince(lastPing) >= 15 { sendPing() }
-        }
-    }
-
-    private func sendPing() {
+    func sendPing() {
         lastPing = Date()
         send(.ping, id: rtt.pingSent(at: ProcessInfo.processInfo.systemUptime))
     }
@@ -488,37 +450,40 @@ final class PhoneModel {
     // MARK: Komutlar
 
     private func runCommand(_ action: PeerCommand, id: Int?) {
+        let isteyen = es   // gec gelen yanit da yalniz isteyen ese gider
         let defaults = UserDefaults.standard
         func enabled(_ key: String, _ fallback: Bool) -> Bool { defaults.object(forKey: key) as? Bool ?? fallback }
         switch action {
         case .yenile:
-            guard enabled(SettingsKey.cmdRefresh, true) else { return reply(action, .kapali, id) }
+            guard enabled(SettingsKey.cmdRefresh, true) else { return reply(action, .kapali, id, isteyen) }
             Task { [weak self] in
                 let snap = await MonitorModel.shared.refreshNow()
-                self?.send(.stats(snap), id: id)
-                self?.reply(action, .tamam, id)
+                EsYonetici.shared.gonder(.stats(snap), es: isteyen, id: id)
+                self?.reply(action, .tamam, id, isteyen)
             }
         case .kilitle:
-            guard enabled(SettingsKey.cmdLock, false) else { return reply(action, .kapali, id) }
-            if MacStateMonitor.shared.locked { return reply(action, .tamam, id) }   // zaten kilitli: tekrar kilitleme
+            guard enabled(SettingsKey.cmdLock, false) else { return reply(action, .kapali, id, isteyen) }
+            if MacStateMonitor.shared.locked { return reply(action, .tamam, id, isteyen) }   // zaten kilitli: tekrar kilitleme
             let cg = "/System/Library/CoreServices/Menu Extras/User.menu/Contents/Resources/CGSession"
             let (path, args) = FileManager.default.isExecutableFile(atPath: cg)
                 ? (cg, ["-suspend"]) : ("/usr/bin/pmset", ["displaysleepnow"])
-            run(path, args, action, id)
+            run(path, args, action, id, isteyen)
         case .uyandir:
-            guard enabled(SettingsKey.cmdWake, true) else { return reply(action, .kapali, id) }
-            run("/usr/bin/caffeinate", ["-u", "-t", "3"], action, id)
+            guard enabled(SettingsKey.cmdWake, true) else { return reply(action, .kapali, id, isteyen) }
+            run("/usr/bin/caffeinate", ["-u", "-t", "3"], action, id, isteyen)
         case .uyut:
-            guard enabled(SettingsKey.cmdSleep, false) else { return reply(action, .kapali, id) }
-            run("/usr/bin/pmset", ["sleepnow"], action, id)
+            guard enabled(SettingsKey.cmdSleep, false) else { return reply(action, .kapali, id, isteyen) }
+            // Uyku bildirimi (willSleep) baglanti koptuktan sonra gelebilir: telefon hemen "Uyandir"a gecsin diye once yolla.
+            macDurumu(MacStateMonitor.shared.locked, MacStateMonitor.shared.screenOff, true)
+            run("/usr/bin/pmset", ["sleepnow"], action, id, isteyen)
         }
     }
 
-    private func reply(_ action: PeerCommand, _ result: PeerCommandResult, _ id: Int?) {
-        send(.cmdResult(eylem: action, sonuc: result), id: id)
+    private func reply(_ action: PeerCommand, _ result: PeerCommandResult, _ id: Int?, _ isteyen: Data?) {
+        EsYonetici.shared.gonder(.cmdResult(eylem: action, sonuc: result), es: isteyen, id: id)
     }
 
-    private func run(_ path: String, _ args: [String], _ action: PeerCommand, _ id: Int?) {
+    private func run(_ path: String, _ args: [String], _ action: PeerCommand, _ id: Int?, _ isteyen: Data?) {
         Task { [weak self] in
             let ok = await Task.detached { () -> Bool in
                 let p = Process()
@@ -530,26 +495,7 @@ final class PhoneModel {
                 p.waitUntilExit()
                 return p.terminationStatus == 0
             }.value
-            self?.reply(action, ok ? .tamam : .hata, id)
-        }
-    }
-
-    // MARK: Yardimcilar
-
-    private static func computerName() -> String {
-        (SCDynamicStoreCopyComputerName(nil, nil) as String?) ?? "Mac"
-    }
-
-    private static var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.5.0"
-    }
-
-    private static func describe(_ e: PeerSessionError) -> String? {
-        switch e {
-        case .anahtarUyusmuyor: "Eşleşme anahtarı değişti. Önce eşleşmeyi unutup yeniden eşleştir."
-        case .sasReddedildi: nil
-        case .surumUyusmuyor: e.surumMetni
-        default: "Bağlantı kapandı (\(e))."
+            self?.reply(action, ok ? .tamam : .hata, id, isteyen)
         }
     }
 }

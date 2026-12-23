@@ -11,10 +11,10 @@ class VersionTest {
             PeerRole.TELEFON, P256.privateKeyFromRaw(pk.first), pk.second, "Tel", null, ByteArray(16),
             PeerMessage.Hello("Tel", "1", 1, "id", "android"),
         )
-        val hs = """{"t":"hs","v":2,"rol":"mac","pub":"${java.util.Base64.getEncoder().encodeToString(mk.second)}","nonce":"${java.util.Base64.getEncoder().encodeToString(ByteArray(16))}","ad":"M"}"""
+        val hs = """{"t":"hs","v":3,"rol":"mac","pub":"${java.util.Base64.getEncoder().encodeToString(mk.second)}","nonce":"${java.util.Base64.getEncoder().encodeToString(ByteArray(16))}","ad":"M"}"""
         val ev = phone.receive(PeerFraming.encode(hs.toByteArray()))
         assertTrue(ev.any { it is PeerEvent.Closed && it.reason == CloseReason.VERSION })
-        assertEquals(2, phone.peerVersion)
+        assertEquals(3, phone.peerVersion)
     }
 
     @Test fun longestBackoffStaysLongest() {

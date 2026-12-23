@@ -44,6 +44,12 @@ class NotifHub(
     fun onConnected(l: NotificationListenerService) { listener = l; onChange() }
     fun onDisconnected(l: NotificationListenerService) { if (listener === l) listener = null; onChange() }
 
+    /** SMS paylasimi acik ve izinliyse varsayilan SMS uygulamasinin paketi (bildirimi yansitilmaz), degilse null. */
+    private fun smsPackage(): String? =
+        if (flags().sms && com.nabiz.android.sms.SmsService.granted(ctx)) {
+            try { android.provider.Telephony.Sms.getDefaultSmsPackage(ctx) } catch (_: Exception) { null }
+        } else null
+
     private fun active() = flags().bildirimler && listener != null
 
     @Synchronized
@@ -55,7 +61,7 @@ class NotifHub(
     fun list(): List<PhoneNotif> {
         if (!active()) return emptyList()
         val seen = HashSet<String>()
-        val selected = NotifRules.select(activeSbns().map(::raw), own)
+        val selected = NotifRules.select(activeSbns().map(::raw), own, smsPackage())
         val items = NotifRules.fit(selected.map { n ->
             NotifRules.toItem(n, if (seen.add(n.packageName)) iconFor(n.packageName) else null)
         })
@@ -68,7 +74,7 @@ class NotifHub(
     fun onPosted(sbn: StatusBarNotification) {
         if (!active()) return
         val n = raw(sbn)
-        if (!NotifRules.accept(n, own)) {
+        if (!NotifRules.accept(n, own, smsPackage())) {
             if (announced.remove(n.key)) send(PeerMessage.NotifRemoved(n.key))
             throttle.forget(n.key)
             return
@@ -93,7 +99,7 @@ class NotifHub(
         if (!active()) return
         val sbn = activeSbns().firstOrNull { it.key == key } ?: return
         val n = raw(sbn)
-        if (NotifRules.accept(n, own)) emit(n)
+        if (NotifRules.accept(n, own, smsPackage())) emit(n)
     }
 
     private fun emit(n: RawNotif) {
@@ -111,7 +117,7 @@ class NotifHub(
 
     /** Kapatilabilir ve Mac'e gosterilen tum bildirimleri kapatir. */
     fun clear() {
-        val keys = activeSbns().map(::raw).filter { NotifRules.accept(it, own) && it.clearable }.map { it.key }
+        val keys = activeSbns().map(::raw).filter { NotifRules.accept(it, own, smsPackage()) && it.clearable }.map { it.key }
         if (keys.isEmpty()) return
         try { listener?.cancelNotifications(keys.toTypedArray()) } catch (_: Exception) { }
     }

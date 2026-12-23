@@ -1,0 +1,2 @@
+NSLocalNetworkUsageDescription = "Nabız, aynı Wi-Fi ağındaki telefonunla durum bilgisini paylaşmak için yerel ağı kullanır.";
+CFBundleDisplayName = "Nabız";

@@ -50,7 +50,7 @@ public enum AIAccountList {
 
     /// Verilen ad ya da sıra numarası ("Hesap 2").
     public static func label(_ account: AIAccount, in all: [AIAccount]) -> String {
-        account.customName ?? "Hesap \((accounts(for: account.provider, in: all).firstIndex { $0.id == account.id } ?? 0) + 1)"
+        account.customName ?? String(localized: "Hesap \((accounts(for: account.provider, in: all).firstIndex { $0.id == account.id } ?? 0) + 1)")
     }
 
     /// Kart / bildirim başlığı: tek hesapta "Claude", birden çoğunda "Claude · İş" / "Claude · Hesap 2".

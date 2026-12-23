@@ -27,3 +27,17 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Google Nearby / UKEY2 (Quick Share alma)
+
+`Sources/NabizCore/QuickShare/` ve `Sources/Nabiz/QuickShare/` Quick Share (Nearby Share) alıcısıdır. Protokol yalnız aşağıdaki Apache-2.0 kaynaklardan okunarak elle yazılmıştır; protobuf kodlayıcı da elle yazılmıştır (protoc / swift-protobuf yok). `Sources/NabizCore/QuickShare/proto/` altındaki .proto dosyaları değiştirilmeden, lisans başlıklarıyla kopyalanmıştır ve derlemeye girmez. Testteki SecureMessage test vektörü `SecureMessageSimpleTestVectorTest.java`'dan alınmıştır.
+
+- google/nearby (Apache-2.0, Copyright Google LLC), https://github.com/google/nearby
+  - `connections/implementation/proto/offline_wire_formats.proto`, `sharing/proto/wire_format.proto`
+  - `connections/implementation/{base_endpoint_channel,base_pcp_handler,encryption_runner,offline_frames,wifi_lan_service_info,p2p_cluster_pcp_handler,outgoing_payload_manager,payload_manager}.cc`, `connections/implementation/mediums/utils.cc`
+  - `sharing/{advertisement,share_session,paired_key_verification_runner,incoming_share_session}.cc`, `sharing/certificates/constants.h`
+- google/ukey2 (Apache-2.0, Copyright Google LLC), https://github.com/google/ukey2
+  - `src/main/proto/{ukey,securemessage,securegcm,device_to_device_messages}.proto`
+  - `src/main/cpp/src/securegcm/{ukey2_handshake,d2d_crypto_ops,d2d_connection_context_v1}.cc`, `src/securemessage/src/securemessage/{crypto_ops,crypto_ops_openssl,secure_message_builder,secure_message_parser,public_key_proto_util}.cc`
+
+Apache License 2.0 metni: https://www.apache.org/licenses/LICENSE-2.0

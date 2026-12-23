@@ -30,8 +30,10 @@ object NotifRules {
     const val CATEGORY_CALL = "call"
     const val CATEGORY_TRANSPORT = "transport"
 
-    fun accept(n: RawNotif, ownPackage: String): Boolean =
+    /** `skipPackage`: SMS paylasimi aciksken varsayilan SMS uygulamasi (mesaj `sms.gelen` ile gider, Mac'te iki banner olmasin). */
+    fun accept(n: RawNotif, ownPackage: String, skipPackage: String? = null): Boolean =
         n.packageName != ownPackage &&
+            (skipPackage == null || n.packageName != skipPackage) &&
             !n.ongoing &&
             !n.groupSummary &&
             n.category != CATEGORY_CALL &&
@@ -77,8 +79,8 @@ object NotifRules {
     )
 
     /** Kabul edilenler, en yeni once, en cok [MAX_LIST]. */
-    fun select(all: List<RawNotif>, ownPackage: String): List<RawNotif> =
-        all.filter { accept(it, ownPackage) }.sortedByDescending { it.postTimeMs }.take(MAX_LIST)
+    fun select(all: List<RawNotif>, ownPackage: String, skipPackage: String? = null): List<RawNotif> =
+        all.filter { accept(it, ownPackage, skipPackage) }.sortedByDescending { it.postTimeMs }.take(MAX_LIST)
 }
 
 /**

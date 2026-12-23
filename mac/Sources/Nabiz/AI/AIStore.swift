@@ -67,6 +67,7 @@ final class AIStore {
     func start() {
         guard !started else { return }
         started = true
+        AIConsent.migrate(savedEnabled: UserDefaults.standard.stringArray(forKey: SettingsKey.aiEnabled))
         if let saved = UserDefaults.standard.stringArray(forKey: SettingsKey.aiEnabled) {
             enabledSet = Set(saved.compactMap(AIProviderID.init(rawValue:)))
         } else {
@@ -83,13 +84,22 @@ final class AIStore {
         }
     }
 
-    /// Bu Mac'te kurulu / oturumu olan sağlayıcılar (varsayılan açık olanlar).
+    /// Bu Mac'te kurulu / oturumu olan sağlayıcılar (varsayılan açık olanlar). YALNIZ dosya var mı bakar: kimlik dosyası,
+    /// Anahtar Zinciri ve veritabanı kullanıcı izin vermeden okunmaz (AIConsent).
     static func isDetected(_ id: AIProviderID) -> Bool {
         switch id {
-        case .claude: ClaudeCodeAuth.isAvailable
+        case .claude: ClaudeCodeAuth.isDetected
         case .codex: CodexProvider.isLoggedIn
         case .cursor: CursorProvider.isInstalled
         }
+    }
+
+    func hasConsent(_ id: AIProviderID) -> Bool { AIConsent.granted(id) }
+
+    /// Kullanıcı "İzin ver" dedi: bu aracın yerel oturum kaydı okunabilir.
+    func grantConsent(_ id: AIProviderID) {
+        AIConsent.grant(id)
+        for account in accounts(for: id) where account.isLocal { backoff[account.id] = nil; reload(account) }
     }
 
     func setEnabled(_ id: AIProviderID, _ on: Bool) {
@@ -167,6 +177,7 @@ final class AIStore {
         switch action {
         case .login: login(account)
         case .allowKeychain: reload(account, allowPrompt: true)
+        case .consent: grantConsent(account.provider)
         case .openApp(let name):
             NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: "/Applications/\(name).app"), configuration: NSWorkspace.OpenConfiguration())
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.refresh() }   // uygulama açılınca veri gelsin
@@ -206,7 +217,7 @@ final class AIStore {
         let account = AIAccount(id: UUID().uuidString, provider: provider)
         let s = session(for: account)
         s.onLoginWindowClosed = { [weak self] in Task { await self?.finishAdding(account) } }
-        s.showLogin(title: "Yeni \(provider.name) hesabı · \(provider.webHost) girişi")
+        s.showLogin(title: String(localized: "Yeni \(provider.name) hesabı · \(provider.webHost) girişi"))
     }
 
     private func finishAdding(_ account: AIAccount) async {
@@ -234,8 +245,8 @@ final class AIStore {
 
     private func duplicateAlert(_ email: String) {
         let alert = NSAlert()
-        alert.messageText = "Bu hesap zaten ekli"
-        alert.informativeText = "\(email) bu listede var. Başka bir hesapla giriş yapmak için Hesap ekle'yi tekrar dene."
+        alert.messageText = String(localized: "Bu hesap zaten ekli")
+        alert.informativeText = String(localized: "\(email) bu listede var. Başka bir hesapla giriş yapmak için Hesap ekle'yi tekrar dene.")
         alert.runModal()
     }
 
@@ -275,6 +286,7 @@ final class AIStore {
 
     /// Yerel oturumun e-postası (dosyalardan, ağsız); yinelenen hesabı yakalamak için.
     private static func localEmail(_ provider: AIProviderID) -> String? {
+        guard AIConsent.granted(provider) else { return nil }   // izinsiz hicbir kimlik kaynagi okunmaz
         let home = FileManager.default.homeDirectoryForCurrentUser
         switch provider {
         case .claude:
@@ -309,7 +321,7 @@ final class AIStore {
             // Eski veri kalır, uyarı çıkmaz; veri hiç yoksa kısa bir not
             var current = usage(of: account)
             if current.limits.isEmpty {
-                let issue = AIIssue(text: "\(id.name) kısa süreliğine sınır koydu; birkaç dakika içinde tekrar denenecek.", action: nil)
+                let issue = AIIssue(text: String(localized: "\(id.name) kısa süreliğine sınır koydu; birkaç dakika içinde tekrar denenecek."), action: nil)
                 current.issue = issue; current.state = .error(issue.text)
                 usage[key] = current
             }
@@ -317,7 +329,7 @@ final class AIStore {
             let mapped = Self.map(error)
             var current = usage(of: account)
             current.issue = AIIssue.from(mapped, provider: id, cursorInstalled: CursorProvider.isInstalled)
-            if !account.isLocal, mapped == .needsLogin { current.issue = AIIssue(text: "\(label(account)) oturumu kapanmış.", action: .login) }
+            if !account.isLocal, mapped == .needsLogin { current.issue = AIIssue(text: String(localized: "\(label(account)) oturumu kapanmış."), action: .login) }
             if mapped == .needsLogin, current.limits.isEmpty { current.state = .needsLogin }
             else if current.limits.isEmpty { current.state = .error(current.issue?.text ?? "") }
             usage[key] = current
@@ -356,6 +368,8 @@ final class AIStore {
     private func fetch(_ account: AIAccount, allowPrompt: Bool) async throws -> WebSession.Result {
         let web = session(for: account)
         guard account.isLocal else { return try await web.fetch() }
+        // Izin yoksa aracin oturum kaydina (dosya / Anahtar Zinciri / veritabani) hic dokunulmaz.
+        guard AIConsent.granted(account.provider) else { throw AIFetchError.needsConsent }
         switch account.provider {
         case .claude:
             guard ClaudeCodeAuth.isAvailable else { return try await web.fetch() }
@@ -405,7 +419,7 @@ final class AIStore {
 
     private func hasLiveData(_ account: AIAccount) -> Bool {
         let u = usage(of: account)
-        return !u.limits.isEmpty && u.issue?.action != .login && u.issue?.action != .allowKeychain
+        return !u.limits.isEmpty && u.issue?.action != .login && u.issue?.action != .allowKeychain && u.issue?.action != .consent
     }
 
     /// Sütun değeri: en son kullanılan hesabın 5 saatlik limiti. 5 saatlik penceresi olmayan sağlayıcı (Cursor) yalnızca
@@ -441,7 +455,7 @@ final class AIStore {
         let now = Date()
         return cards.compactMap { account in
             let u = usage(of: account)
-            guard u.isConnected || u.issue != nil else { return nil }
+            guard u.isConnected || (u.issue != nil && u.issue?.action != .consent) else { return nil }
             let multi = accounts(for: account.provider).count > 1
             return AIWireProvider(provider: account.provider, accountId: account.id,
                                   accountName: multi ? label(account) : nil, usage: u, at: now)

@@ -36,6 +36,21 @@ class PeerMessageTest {
         assertEquals(s, (PeerCodec.decode(text) as PeerMessage.Stats).snap)
     }
 
+    @Test fun sensorRoundTripAndLegacyWithout() {
+        val s = Snapshot(ts = 1, sensor = SensorStats(71.5, listOf(1200, 1250), 18.2))
+        val text = PeerCodec.encode(PeerMessage.Stats(s))
+        assertTrue(text.contains(""""sensor":{"fanRpm":[1200,1250],"gucW":18.2,"sicaklik":71.5}"""))
+        assertEquals(s, (PeerCodec.decode(text) as PeerMessage.Stats).snap)
+        // eski JSON: sensor yok
+        val old = PeerCodec.decode("""{"t":"stats","snap":{"ts":2,"cpu":{"total":5}}}""") as PeerMessage.Stats
+        assertNull(old.snap.sensor)
+        // fansiz Mac: yalniz sicaklik
+        val part = PeerCodec.decode("""{"t":"stats","snap":{"ts":3,"sensor":{"sicaklik":60}}}""") as PeerMessage.Stats
+        assertEquals(SensorStats(60.0), part.snap.sensor)
+        assertTrue(part.snap.sensor!!.fanRpm.isEmpty())
+        assertFalse(PeerCodec.encode(PeerMessage.Stats(Snapshot(ts = 4))).contains("sensor"))
+    }
+
     @Test fun macSnapshotWithUnknownExtraFieldDecodes() {
         val json = """{"t":"stats","snap":{"ts":9,"cpu":{"total":12,"cores":[1,2,3],"x":1},"gpu":4,"zzz":true}}"""
         val m = PeerCodec.decode(json) as PeerMessage.Stats

@@ -1,0 +1,11 @@
+Nabız, Android telefonunu Mac'indeki Nabız menü çubuğu uygulamasıyla eşler. Hesap yok, analitik yok, uçtan uca şifreli.
+
+- İki cihazın canlı durumu: pil, bellek, depolama, ağ, sıcaklık. Mac, canlı bildirim kartı olarak görünür.
+- Aktar: dosyalar orijinal kalitede, bayt bayt, Wi-Fi'da ya da şifreli röle odasıyla her yerden gider. LocalSend ve Quick Share ile uyumlu.
+- Ortak pano, linki öbür cihazda aç, ekran görüntüsü gönder, telefonu bul.
+- Kamera, belge tarama ve telefonu Mac'ten uzaktan kumanda.
+- Aramalar, bildirimler, kişiler ve SMS Mac'te. Tüm paylaşım anahtarları varsayılan kapalıdır.
+- Telefonda Claude, Codex ve Cursor kullanım limitleri.
+- Mac'i kilitle ya da uyandır, ana ekran widget'ı, şarj sınırı uyarıları.
+
+Kaynak kod: https://github.com/serdarabdulkadir/nabiz (MIT).

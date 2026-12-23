@@ -20,7 +20,7 @@ final class MonitorModel {
     let chipName = SystemInfo.chipName()
 
     var panelOpen = false {
-        didSet { if oldValue != panelOpen { restart(); PhoneModel.shared.panelOpenChanged(panelOpen) } }
+        didSet { if oldValue != panelOpen { restart(); EsYonetici.shared.panelOpenChanged(panelOpen) } }
     }
 
     private let sampler = Sampler()

@@ -13,7 +13,14 @@
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <!-- Aktar: dosya aktarimi suresince dataSync on plan servisi. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Bolum 22.1: telefon kamerasi Mac'te; izin yalniz Mac istediginde baglaminda istenir. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Telefonu bul (bolum 18.4): kilit ekraninda tam ekran bildirim, titresim. Fener icin izin gerekmez (CameraManager.setTorchMode). -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Mac ile paylas (Ayarlar anahtarlari, varsayilan kapali): arama, kisi, arama gecmisi. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
@@ -21,18 +28,39 @@
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Aktar: orijinal fotograf (EXIF + konum) icin; Nabiz ici fotograf/video secici icin gorsel okuma. -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- Mac ile paylas > Dosyalar (bolum 19.1): "Tum dosyalara erisim"; sideload dagitim. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+    <!-- Mac ile paylas > SMS (bolum 19.3): varsayilan SMS uygulamasi olmadan okuma/gonderme; sideload dagitim. -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <!-- Telefon kontrolu (bolum 21): Mac'ten ekrani kisa sure uyandirma. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Gelen istek baloncugu: ekranin ustunde cam kart (Ayarlar > Aktar; izin yoksa heads-up bildirim yedek). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Bolum 23.4: "Mac ile paylas > Konum" (varsayilan KAPALI) acilinca baglamda istenir; ARKA PLAN KONUMU YOK. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
         android:name=".NabizApp"
         android:allowBackup="false"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="Nabız"
+        android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.Nabiz">
 
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"
             android:exported="true"
             android:launchMode="singleTop">
             <intent-filter>
@@ -65,7 +93,7 @@
             android:name=".aktar.ShareActivity"
             android:exported="true"
             android:excludeFromRecents="true"
-            android:label="Nabız · Mac"
+            android:label="@string/label_share_mac"
             android:taskAffinity=""
             android:theme="@style/Theme.Nabiz.Sheet">
             <intent-filter>
@@ -81,11 +109,101 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/share_targets" />
         </activity>
 
+        <!-- Bolum 18.1: gorunmez pano okuyucu (pencere odagi gerekir). -->
+        <!-- Bolum 22: belge tarama (ML Kit) ve kamera izni / baslatma; gorunmez etkinlikler. -->
+        <activity
+            android:name=".tarama.TaramaActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Nabiz.Seffaf" />
+        <activity
+            android:name=".kamera.KameraIzinActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Nabiz.Seffaf" />
+        <service
+            android:name=".kamera.KameraService"
+            android:exported="false"
+            android:foregroundServiceType="camera" />
+        <service
+            android:name=".tarama.TaramaTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_act_tara"
+            android:label="@string/label_tile_scan"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <activity
+            android:name=".kolay.PanoActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Nabiz.Seffaf" />
+
+        <!-- Bolum 18.2: ikinci paylas hedefi "Mac'te ac" (metin/link). -->
+        <activity
+            android:name=".kolay.LinkShareActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/label_open_on_mac"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Nabiz.Seffaf">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <!-- Bolum 18.4: telefonu bul tam ekran sayfasi. -->
+        <activity
+            android:name=".kolay.BulActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity="" />
+
+        <receiver android:name=".kolay.KolayActionReceiver" android:exported="false" />
+
+        <!-- Mac dosyasi onizlemesini paylasmak icin (onbellek/onizleme altinda gecici JPEG). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.onizleme"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/onizleme_yollari" />
+        </provider>
+
+        <!-- Gelen pano resmi diske yazilmadan bellekten sunulur (bolum 18.6). -->
+        <provider
+            android:name=".kolay.PanoProvider"
+            android:authorities="${applicationId}.pano"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <service
+            android:name=".kolay.PanoTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_act_pano"
+            android:label="@string/label_tile_clipboard"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".service.NabizTileService"
             android:exported="true"
             android:icon="@drawable/ic_stat_nabiz"
-            android:label="Nabız · Mac"
+            android:label="@string/label_tile_mac"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -97,12 +215,47 @@
         <service
             android:name=".notif.NotifListener"
             android:exported="true"
-            android:label="Nabız"
+            android:label="@string/label_notif_listener"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Bolum 19.3: gelen SMS (yalniz sistem yollayabilir) ve gonderim sonucu. -->
+        <receiver
+            android:name=".sms.SmsReceivedReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".sms.SmsSentReceiver" android:exported="false" />
+
+        <!-- Bolum 21: Mac telefonu kilitleyebilsin (cihaz yoneticisi, yalniz force-lock). -->
+        <receiver
+            android:name=".phone.NabizAdminReceiver"
+            android:label="@string/app_name"
+            android:description="@string/desc_device_admin"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Bolum 23.5: ana ekran widget'i (Glance). -->
+        <receiver
+            android:name=".widget.NabizWidgetReceiver"
+            android:exported="true"
+            android:label="@string/label_widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/nabiz_widget_info" />
+        </receiver>
 
         <receiver
             android:name=".service.BootReceiver"

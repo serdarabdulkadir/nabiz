@@ -51,19 +51,20 @@ class FixtureTest {
         val hs = (fixture("messages.json")["hs"] as Map<*, *>)["json"] as Map<*, *>
         val phonePriv = P256.privateKeyFromRaw(hexToBytes(kdf("phonePriv")))
         val phone = PeerSession(
-            PeerRole.TELEFON, phonePriv, hexToBytes(kdf("phonePub")), "Tel", null, hexToBytes(kdf("phoneNonce")),
+            PeerRole.TELEFON, phonePriv, hexToBytes(kdf("phonePub")), "Tel", hexToBytes(kdf("macPub")), hexToBytes(kdf("phoneNonce")),
             PeerMessage.Hello("Tel", "0.3.0", 1, "id", "android"),
         )
         val ev = phone.receive(PeerFraming.encode(PeerJson.write(hs).toByteArray()))
-        assertEquals(kdf("sas"), ev.filterIsInstance<PeerEvent.SasRequired>().single().code)
+        assertTrue(ev.any { it is PeerEvent.Ready })
         assertEquals("MacBook Air", phone.peerName)
 
         val macPriv = P256.privateKeyFromRaw(hexToBytes(kdf("macPriv")))
         val mac = PeerSession(
-            PeerRole.MAC, macPriv, hexToBytes(kdf("macPub")), "MacBook Air", null, hexToBytes(kdf("macNonce")),
+            PeerRole.MAC, macPriv, hexToBytes(kdf("macPub")), "MacBook Air", hexToBytes(kdf("phonePub")), hexToBytes(kdf("macNonce")),
             PeerMessage.Hello("MacBook Air", "0.3.0", 1, "id", "mac"),
         )
-        val frame = mac.start().filterIsInstance<PeerEvent.Send>().single().bytes
+        assertTrue(mac.start().isEmpty())
+        val frame = mac.receive(phone.start().filterIsInstance<PeerEvent.Send>().single().bytes).filterIsInstance<PeerEvent.Send>().first().bytes
         val rebuilt = PeerJson.parse(String(frame, 4, frame.size - 4, Charsets.UTF_8))
         assertEquals(norm(hs), norm(rebuilt))
     }
@@ -96,5 +97,35 @@ class FixtureTest {
     @Test fun frameVector() {
         val f = v["frame"] as Map<*, *>
         assertEquals(f["framed"], PeerFraming.encode(hexToBytes(f["payload"] as String)).toHexLower())
+    }
+
+    @Test fun cihazSirasiVakalari() {
+        val vakalar = (v["cihazSirasi"] as Map<*, *>)["vakalar"] as List<*>
+        assertTrue(vakalar.size >= 4)
+        for (x in vakalar) {
+            x as Map<*, *>
+            assertEquals(x.toString(), x["kucukDinler"], CihazSirasi.benDinlerim(x["a"] as String, x["b"] as String))
+        }
+        assertEquals(false, CihazSirasi.benDinlerim("aa", "AA"))
+    }
+
+    @Test fun bilgisayarOdasiAnahtarSirasi() {
+        val o = v["bilgisayarOdasi"] as Map<*, *>
+        val a = o["cihazA"] as String; val b = o["cihazB"] as String
+        // Kucuk id macPub yerinde: B kucuk, B'nin acik anahtari once gelir.
+        assertTrue(CihazSirasi.benDinlerim(b, a))
+        val macPub = hexToBytes(o["pubB"] as String); val telPub = hexToBytes(o["pubA"] as String)
+        assertEquals(o["info"], (macPub + telPub).toHexLower())
+        val kimlik = UzakOda.kimlik(hexToBytes(kdf("secret")), macPub, telPub)
+        assertEquals(o["odaId"], kimlik.odaId)
+        assertEquals(o["hostToken"], kimlik.hostToken)
+    }
+
+    @Test fun helloOzelliklerAlaniOpsiyonel() {
+        val yok = PeerMessage.Hello("Tel", "1", 1, "id", "android")
+        assertTrue(!PeerCodec.encode(yok).contains("ozellikler"))
+        val var_ = PeerMessage.Hello("PC", "1", 1, "id", "windows", ozellikler = listOf("durum", "aktar"))
+        assertEquals(var_, PeerCodec.decode(PeerCodec.encode(var_)))
+        assertEquals(EslesUnut(), PeerCodec.decode("{\"t\":\"esles.unut\"}"))
     }
 }

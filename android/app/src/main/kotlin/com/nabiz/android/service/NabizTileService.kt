@@ -1,5 +1,6 @@
 package com.nabiz.android.service
 
+import com.nabiz.android.dil.t
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -34,12 +35,12 @@ class NabizTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        (application as NabizApp).client.sendCmd("yenile")
+        (application as NabizApp).client.let { c -> c.birincil?.let { c.sendCmd(it, "yenile") } }
     }
 
     private fun render(m: TileModel) {
         val t = qsTile ?: return
-        t.label = "Nabız · Mac"
+        t.label = t("Nabız · Mac")
         t.icon = Icon.createWithResource(this, R.drawable.ic_stat_nabiz)
         t.state = if (m.active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         if (Build.VERSION.SDK_INT >= 29) t.subtitle = m.subtitle

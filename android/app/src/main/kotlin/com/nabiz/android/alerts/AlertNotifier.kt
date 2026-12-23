@@ -1,5 +1,6 @@
 package com.nabiz.android.alerts
 
+import com.nabiz.android.dil.t
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -18,16 +19,15 @@ object AlertNotifier {
 
     fun ensureChannel(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL) != null) return
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Uyarılar", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Pil, depolama, işlemci ve bağlantı uyarıları"
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, t("Uyarılar"), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = t("Pil, depolama, işlemci ve bağlantı uyarıları")
         })
     }
 
     fun notify(ctx: Context, fire: AlertFire) =
         post(ctx, 1000 + fire.rule.ordinal * 2 + fire.subject.ordinal, fire.title, fire.text, if (fire.subject == Subject.MAC) 1 else 0)
 
-    fun notifyTest(ctx: Context) = post(ctx, TEST_ID, "Nabız: Deneme bildirimi", "Uyarılar çalışıyor.", 0)
+    fun notifyTest(ctx: Context) = post(ctx, TEST_ID, t("Nabız: Deneme bildirimi"), t("Uyarılar çalışıyor."), 0)
 
     private fun post(ctx: Context, id: Int, title: String, text: String, tab: Int) {
         ensureChannel(ctx)

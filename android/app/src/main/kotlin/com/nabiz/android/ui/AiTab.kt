@@ -1,5 +1,6 @@
 package com.nabiz.android.ui
 
+import com.nabiz.android.dil.Ceviri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,8 +70,8 @@ private fun AiCard(p: AiProvider, now: Long, syncing: Boolean) {
     val front = AiFormat.frontLimits(p.limitler)
     val tempo = AiFormat.tempo(p)
     val full = front.any { it.yuzde >= 100 }
-    Column(
-        Modifier.fillMaxWidth().background(c.card, RoundedCornerShape(NabizShape.tile)).pressable(0.98f) { open = !open }.padding(Space.lg),
+    GlassSurface(Modifier.fillMaxWidth().pressable(0.98f) { open = !open }) { Column(
+        Modifier.fillMaxWidth().padding(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -80,16 +81,15 @@ private fun AiCard(p: AiProvider, now: Long, syncing: Boolean) {
                     Text(p.ad, style = NabizType.rowTitle, fontWeight = FontWeight.Bold, color = c.text, maxLines = 1)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    p.plan?.let { Text(it.uppercase(java.util.Locale.forLanguageTag("tr")), style = NabizType.micro, color = c.textSecondary, maxLines = 1) }
+                    p.plan?.let { Text(it, style = NabizType.micro, color = c.textSecondary, maxLines = 1) }
                     p.hesap?.takeIf { it.isNotBlank() }?.let {
                         Text(it, style = NabizType.micro, color = c.textSecondary, maxLines = 1,
                             modifier = Modifier.background(c.fill, CircleShape).padding(horizontal = Space.sm, vertical = 2.dp))
                     }
                 }
                 if (tempo != null) {
-                    val tone = if (full) c.bad else Color(0xFF8E6BF0)
-                    Text(tempo, style = NabizType.micro, color = tone,
-                        modifier = Modifier.background(tone.copy(alpha = 0.14f), CircleShape).padding(horizontal = Space.sm, vertical = 3.dp))
+                    Text(tempo, style = NabizType.micro, color = if (full) c.bad else c.text,
+                        modifier = Modifier.background(if (full) c.bad.copy(alpha = 0.14f) else c.accentSoft, CircleShape).padding(horizontal = Space.sm, vertical = 3.dp))
                 } else p.notu?.let { Text(it, style = NabizType.caption, color = c.textSecondary) }
             }
             // Iki yuva her zaman ayni genislikte; tek limit varsa ikinci yuva bos kalir.
@@ -107,7 +107,7 @@ private fun AiCard(p: AiProvider, now: Long, syncing: Boolean) {
                             Text(l.ad, style = NabizType.body, color = c.text)
                             AiFormat.resetText(l.sifirlanma, now)?.let { Text(it, style = NabizType.caption, color = c.textSecondary) }
                         }
-                        Text("%${l.yuzde}", style = NabizType.ringValue, color = levelColor(l.yuzde, 75, 90))
+                        Text(Ceviri.yuzde(l.yuzde), style = NabizType.ringValue, color = levelColor(l.yuzde, 75, 90))
                     }
                 }
             }
@@ -122,7 +122,7 @@ private fun AiCard(p: AiProvider, now: Long, syncing: Boolean) {
                 )
             }
         }
-    }
+    } }
 }
 
 /** Saglayici baş harfli kucuk daire logo (gercek logo yok). */
@@ -136,17 +136,16 @@ private fun Logo(p: AiProvider) {
     }
 }
 
-private val RingBlue = Color(0xFF5B8DEF)
-private val RingPurple = Color(0xFF9B6BFF)
 
 /** 270 derece halka (aciklik altta), ortada yuzde; altinda limit adi ve sifirlanmaya kalan sure. %90+ kirmizi. */
 @Composable
 private fun LimitRing(l: AiLimit, now: Long) {
     val c = MaterialTheme.nabiz
-    val f by animateFloatAsState((l.yuzde / 100f).coerceIn(0f, 1f), Motion.spring(), label = "aiRing")
+    val f by animateFloatAsState((l.yuzde / 100f).coerceIn(0f, 1f), com.nabiz.android.ui.theme.NabizMotion.ring(), label = "aiRing")
     val hot = l.yuzde >= 90
-    val track = c.fill
-    val bad = c.bad
+    val track = c.track
+    // Tek vurgu: normalde accent, %75 uyari, %90 kritik.
+    val tone = levelColor(l.yuzde, 75, 90)
     Column(Modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(64.dp)) {
@@ -156,13 +155,11 @@ private fun LimitRing(l: AiLimit, now: Long) {
                 rotate(135f) {
                     drawArc(track, 0f, 270f, false, tl, arc, style = Stroke(w, cap = StrokeCap.Round))
                     if (f > 0f) {
-                        val brush = if (hot) Brush.linearGradient(listOf(bad, bad))
-                        else Brush.sweepGradient(0f to RingBlue, 0.75f to RingPurple, 1f to RingPurple)
-                        drawArc(brush, 0f, 270f * f, false, tl, arc, style = Stroke(w, cap = StrokeCap.Round))
+                        drawArc(tone, 0f, 270f * f, false, tl, arc, style = Stroke(w, cap = StrokeCap.Round))
                     }
                 }
             }
-            Text("%${l.yuzde}", style = NabizType.ringValue, color = if (hot) c.bad else c.text)
+            Text(Ceviri.yuzde(l.yuzde), style = NabizType.ringValue, color = c.text)
         }
         Text(l.ad, style = NabizType.micro, color = c.textSecondary, maxLines = 1, textAlign = TextAlign.Center)
         Text(AiFormat.untilReset(l.sifirlanma, now) ?: " ", style = NabizType.caption, color = c.textSecondary, maxLines = 1, textAlign = TextAlign.Center)

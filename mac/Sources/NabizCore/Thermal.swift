@@ -63,7 +63,7 @@ public enum ThermalSampler {
 
 // MARK: IOHIDEventSystemClient
 
-private enum HIDSensors {
+enum HIDSensors {
     typealias CreateFn = @convention(c) (UnsafeRawPointer?) -> UnsafeMutableRawPointer?
     typealias SetMatchingFn = @convention(c) (UnsafeMutableRawPointer?, UnsafeRawPointer?) -> Int32
     typealias CopyServicesFn = @convention(c) (UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer?
@@ -116,7 +116,7 @@ private enum HIDSensors {
 
 // MARK: AppleSMC
 
-private final class SMC {
+final class SMC {
     private typealias Bytes32 = (UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
                                  UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
                                  UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,

@@ -137,6 +137,19 @@ object PeerKdf {
 }
 
 /** AES-256-GCM paketi: `sayac8 || sifreliMetin || etiket(16)`, nonce = 4 sifir bayt || sayac8, AAD = sayac8. */
+/** Taahhutlu ilk eslesme (bolum 25). */
+object PeerTaahhut {
+    private val ETIKET = "nabiz/sas/v2".toByteArray(Charsets.UTF_8)
+
+    /** SHA-256("nabiz/sas/v2" || telefonPub(65) || telefonNonce(16)). */
+    fun hesapla(telefonPub: ByteArray, telefonNonce: ByteArray): ByteArray =
+        MessageDigest.getInstance("SHA-256").run { update(ETIKET); update(telefonPub); digest(telefonNonce) }
+
+    /** Sabit zamanli. */
+    fun uyuyor(taahhut: ByteArray, telefonPub: ByteArray, telefonNonce: ByteArray): Boolean =
+        MessageDigest.isEqual(taahhut, hesapla(telefonPub, telefonNonce))
+}
+
 object PeerAead {
     fun counterBytes(counter: Long): ByteArray = ByteBuffer.allocate(8).putLong(counter).array()
 

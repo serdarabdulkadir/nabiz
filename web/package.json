@@ -1,0 +1,11 @@
+{
+  "name": "nabiz-bulut-oda",
+  "private": true,
+  "type": "module",
+  "description": "Nabiz bulut oda: Cloudflare Workers uzerinde uctan uca sifreli role (docs/protokol.md bolum 16).",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "basliklar": "node araclar/basliklar.mjs",
+    "dev": "npx wrangler dev"
+  }
+}

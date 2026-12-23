@@ -1,0 +1,1 @@
+0.16: yeni özellikler, düzeltmeler ve iyileştirmeler. Ayrıntı GitHub sürüm notlarında.

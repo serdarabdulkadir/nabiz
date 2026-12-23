@@ -1,17 +1,23 @@
 package com.nabiz.android.service
 
+import com.nabiz.android.dil.tk
+import com.nabiz.android.dil.t
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Mac kartinin bildirim tasarimi. */
-enum class NotifStyle(val key: String, val label: String, val description: String) {
-    CANLI("canli", "Canlı", "CPU ilerleme çubuğu"),
-    UCLU("uclu", "Üçlü", "CPU, RAM ve Disk için üç ayrı çubuk"),
-    KOMPAKT("kompakt", "Kompakt", "Tek satır, ilerleme çubuğu yok"),
-    AYRINTILI("ayrintili", "Ayrıntılı", "Açılınca tüm satırlar"),
-    PIL("pil", "Pil", "Mac pili ve kalan süre");
+enum class NotifStyle(val key: String, val trLabel: String, val trDescription: String) {
+    CANLI("canli", tk("Canlı"), tk("CPU ilerleme çubuğu")),
+    UCLU("uclu", tk("Üçlü"), tk("CPU, RAM ve Disk için üç ayrı çubuk")),
+    KOMPAKT("kompakt", tk("Kompakt"), tk("Tek satır, ilerleme çubuğu yok")),
+    AYRINTILI("ayrintili", tk("Ayrıntılı"), tk("Açılınca tüm satırlar")),
+    PIL("pil", tk("Pil"), tk("Mac pili ve kalan süre"));
+
+    /** Secili dilde ad ve aciklama (ham Turkce okunurken cevrilir). */
+    val label: String get() = t(trLabel)
+    val description: String get() = t(trDescription)
 
     companion object {
         fun fromKey(k: String?): NotifStyle = entries.firstOrNull { it.key == k } ?: CANLI

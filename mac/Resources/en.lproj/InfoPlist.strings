@@ -1,0 +1,2 @@
+NSLocalNetworkUsageDescription = "Nabız uses the local network to share status with your phone on the same Wi-Fi network.";
+CFBundleDisplayName = "Nabız";

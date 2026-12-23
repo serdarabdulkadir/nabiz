@@ -33,16 +33,33 @@ interface AktarStorage {
 
 object AktarNames {
     private const val MAX_NAME = 150
+    /** Dosya sistemi ad siniri 255 bayt (UTF-8); pay birakilir (" (2)", yarim dosya eki). */
+    private const val MAX_BYTES = 200
 
-    /** Yol ayiricilari, kontrol karakterleri ve `..` temizlenir; bos kalirsa "dosya". */
+    private fun yasakKarakter(c: Char): Boolean =
+        Character.isISOControl(c) ||                               // C0 (NUL dahil), DEL, C1
+            Character.getType(c) == Character.FORMAT.toInt()       // yon degistirme (U+202E), sifir genislik vb.
+
+    /**
+     * Yol ayiricilari, kontrol / bicim karakterleri, `..` ve bastaki noktalar (gizli ad) temizlenir; sondaki nokta / bosluk
+     * atilir; ad en cok 150 karakter ve 200 bayt (UTF-8, uzanti korunur). Bos kalirsa "dosya".
+     */
     fun sanitize(ad: String): String {
         var s = ad.substringAfterLast('/').substringAfterLast('\\')
-        s = s.filter { it >= ' ' && it != '\u007f' }.trim()
+        s = s.filterNot(::yasakKarakter).trim()
         if (s.isEmpty() || s.all { it == '.' }) return "dosya"
-        if (s.length > MAX_NAME) {
+        s = s.trimStart('.', ' ').trimEnd('.', ' ')
+        if (s.isEmpty()) return "dosya"
+        if (s.length > MAX_NAME || s.toByteArray(Charsets.UTF_8).size > MAX_BYTES) {
             val dot = s.lastIndexOf('.')
             val ext = if (dot > 0 && s.length - dot <= 16) s.substring(dot) else ""
-            s = s.substring(0, s.length - ext.length).take(MAX_NAME - ext.length) + ext
+            var base = s.substring(0, s.length - ext.length).take(MAX_NAME - ext.length)
+            val extBytes = ext.toByteArray(Charsets.UTF_8).size
+            while (base.isNotEmpty() && base.toByteArray(Charsets.UTF_8).size + extBytes > MAX_BYTES) base = base.dropLast(1)
+            // Yarim kalan vekil cift (surrogate) atilir.
+            if (base.isNotEmpty() && Character.isHighSurrogate(base.last())) base = base.dropLast(1)
+            s = base.trimEnd('.', ' ') + ext
+            if (s.isEmpty() || s.startsWith('.')) s = "dosya$ext"
         }
         return s
     }
@@ -68,7 +85,16 @@ object AktarSpace {
     const val RESERVE = 100L * 1024 * 1024
 
     /** Baştan yer kontrolu: kalan bayt + pay bos yere sigmali. `already`: zaten yazilmis yarim dosya baytlari. */
-    fun enough(total: Long, free: Long, already: Long = 0): Boolean = (total - already).coerceAtLeast(0) + RESERVE <= free
+    fun enough(total: Long, free: Long, already: Long = 0): Boolean = (total - already).coerceAtLeast(0) <= free - RESERVE   // toplama tasmasi yok
+
+    /**
+     * Yer kontrolunde kullanilacak toplam: dosya boyutlarinin toplami (beyan edilen `toplam` daha buyukse o). Negatif boyut
+     * ya da Long tasmasi: null (teklif reddedilir). Gonderenin kucuk `toplam` beyani yer kontrolunu atlatamaz.
+     */
+    fun guvenliToplam(boyutlar: List<Long>, beyan: Long = 0): Long? = try {
+        if (boyutlar.any { it < 0 }) null
+        else maxOf(beyan, boyutlar.fold(0L) { a, b -> Math.addExact(a, b) })
+    } catch (_: ArithmeticException) { null }
 }
 
 /** `.nabizpart` dosyasi olarak yarim dosya (JVM testleri ve Android 9 ve alti icin). */

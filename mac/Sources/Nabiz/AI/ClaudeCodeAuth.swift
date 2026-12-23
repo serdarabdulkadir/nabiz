@@ -17,7 +17,18 @@ enum ClaudeCodeAuth {
 
     @MainActor private static var cached: (token: String, expires: Date?, plan: String?)?
 
+    /// Varlik tespiti: yalniz dosya var mi bakar (kimlik dosyasi, ~/.claude.json ya da ~/.claude klasoru); Anahtar Zinciri'ne
+    /// DOKUNMAZ. Kullanici izin vermeden cagrilabilir tek tespit budur.
+    static var isDetected: Bool {
+        let fm = FileManager.default
+        let home = fm.homeDirectoryForCurrentUser
+        return fm.fileExists(atPath: credentialsFile.path)
+            || fm.fileExists(atPath: home.appendingPathComponent(".claude.json").path)
+            || fm.fileExists(atPath: home.appendingPathComponent(".claude").path)
+    }
+
     /// Claude Code bu Mac'te oturum açmış mı? (Anahtar Zinciri'ne parola okumadan bakar; soru çıkmaz)
+    /// YALNIZ kullanici "Izin ver" dedikten sonra cagrilir (AIConsent).
     static var isAvailable: Bool {
         if FileManager.default.fileExists(atPath: credentialsFile.path) { return true }
         let query: [String: Any] = [

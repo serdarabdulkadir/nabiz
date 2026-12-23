@@ -1,6 +1,12 @@
 {
   "_aciklama": "docs/protokol.md bolum 8 test vektorleri, makine okunur. Mac ve Android kripto testleri bu dosyayi okur. Hex kucuk harf.",
-  "hkdf": {"ikm": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b", "salt": "000102030405060708090a0b0c", "info": "f0f1f2f3f4f5f6f7f8f9", "length": 42, "okm": "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"},
+  "hkdf": {
+    "ikm": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+    "salt": "000102030405060708090a0b0c",
+    "info": "f0f1f2f3f4f5f6f7f8f9",
+    "length": 42,
+    "okm": "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"
+  },
   "kdf": {
     "macPriv": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
     "phonePriv": "2122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40",
@@ -14,8 +20,16 @@
     "phoneToMac": "cbe20cf9b684bdb2a428ae219e708ce69a45856684940b59a7a0165e3df6aaf8",
     "sas": "538801"
   },
-  "gcm": {"key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", "counter": 1, "plaintext": "{\"id\":1,\"t\":\"ping\"}", "packet": "00000000000000016ef4d69866ce01322c5a7303ced6539972bd6149d15d86aae12692f305fb8fdc1a15c0"},
-  "frame": {"payload": "010203", "framed": "00000003010203"},
+  "gcm": {
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "counter": 1,
+    "plaintext": "{\"id\":1,\"t\":\"ping\"}",
+    "packet": "00000000000000016ef4d69866ce01322c5a7303ced6539972bd6149d15d86aae12692f305fb8fdc1a15c0"
+  },
+  "frame": {
+    "payload": "010203",
+    "framed": "00000003010203"
+  },
   "aktar": {
     "_aciklama": "docs/protokol.md bolum 13. ikm = kdf.macToPhone || kdf.phoneToMac (oturum okm[0..64)). Veri paketi: gonderen->alici anahtari, sayac 1, acik metin = 0x02 || fid(2 BE) || ofset(8 BE) || bayt.",
     "aid": "6c1f0a52-3b7e-4c1d-9a55-2f0e8d7b4a11",
@@ -29,5 +43,78 @@
     "bayt": "4e6162697a20416b746172",
     "plaintext": "02000100000000000100004e6162697a20416b746172",
     "packet": "0000000000000001238273ead467b2cd1937d75adf4594e2b7607a05842563e8d76903c8ec416ffe99f55b34fa46"
+  },
+  "kamera": {
+    "_aciklama": "docs/protokol.md bolum 22.1. ikm = aktar.ikm (oturum okm[0..64)). telToMac = okm[0..32) (video yonu), macToTel = okm[32..64). Acik metin: 0x03 || pts_us(8 BE) || bayrak(1 = anahtar kare) || H.264 Annex-B erisim birimi.",
+    "oturum": "9b2e4f61-7c3a-4d8e-b5f0-1a2b3c4d5e6f",
+    "salt": "fd98a4ffbf1bbb95584a5c3c18b098406637fb34763ced2ddf43649b27d068d5",
+    "info": "nabiz/kamera/v1",
+    "telToMac": "899395124252879ae0761a03fabd996be0294ab7859620f424113af995d30551",
+    "macToTel": "5a5dd4858c7de84608196a4b8bac4c1affc5dec4689bce7768b16175eeb3470e",
+    "pts_us": 33366,
+    "anahtarKare": true,
+    "au": "0000000167640028acd940",
+    "plaintext": "030000000000008256010000000167640028acd940"
+  },
+  "uzakOda": {
+    "_aciklama": "docs/protokol.md bolum 17.2. Anahtarlar kdf.macPriv / kdf.phonePriv (bolum 8). okm = HKDF-SHA256(ikm = kdf.secret, salt = SHA-256(\"nabiz/uzak-oda/v1\"), info = macPub || telefonPub, L = 64); odaId = base64url(okm[0..18)), hostToken = base64url(okm[18..50)), dolgusuz.",
+    "macPriv": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+    "phonePriv": "2122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40",
+    "salt": "f8c7852e92cd3ed5f15b23e6ea1a8329a9ddeb5fd34c5c6ef5654a0519c3f98d",
+    "info": "04515c3d6eb9e396b904d3feca7f54fdcd0cc1e997bf375dca515ad0a6c3b4035f4536be3a50f318fbf9a5475902a221502bef0d57e08c53b2cc0a56f17d9f9354041f140146bfb1b251f84f4ddbe0d4cdcfd77afd984a9520e35794021f8312bb9eec995a08b1fa7704df3dcc0b50a9665263fb7711f95f9f8a449c5096e47c892b",
+    "okm": "8885f6517b80b774e4d3bdf8f7abd0d83916c9449ca2b0a4439fc19890c431375d0f5d0fb9fe6aca510ad19e5c99fcbdfc43f3cebac9802a165da85273fcdfa8",
+    "odaId": "iIX2UXuAt3Tk073496vQ2DkW",
+    "hostToken": "yUScorCkQ5_BmJDEMTddD10Puf5qylEK0Z5cmfy9_EM"
+  },
+  "eslesQr": {
+    "_aciklama": "docs/protokol.md bolum 24. kanit = HMAC-SHA256(key = jeton, msg = telefonPub(65) || macPub(65)); esles.qr.kanit = base64url(kanit) dolgusuz. macPub / telefonPub = kdf (bolum 8). url: Mac'in urettigi QR metni; degerler UTF-8 yuzde kodlu (yalniz A-Z a-z 0-9 - . _ ~ duz), h virgulle ayrilmis, her host:port ayrica yuzde kodlu.",
+    "jeton": "c0c1c2c3c4c5c6c7c8c9cacbcccdcecf",
+    "jetonB64url": "wMHCw8TFxsfIycrLzM3Ozw",
+    "macPub": "04515c3d6eb9e396b904d3feca7f54fdcd0cc1e997bf375dca515ad0a6c3b4035f4536be3a50f318fbf9a5475902a221502bef0d57e08c53b2cc0a56f17d9f9354",
+    "telefonPub": "041f140146bfb1b251f84f4ddbe0d4cdcfd77afd984a9520e35794021f8312bb9eec995a08b1fa7704df3dcc0b50a9665263fb7711f95f9f8a449c5096e47c892b",
+    "kanit": "6d4d91a543382a4d702e6e0d4228d4d5347ad59cbe0e89e62c4ff11fb530d648",
+    "kanitB64url": "bU2RpUM4Kk1wLm4NQijU1TR61Zy-DonmLE_xH7Uw1kg",
+    "url": "nabiz://esles?v=1&id=6F1C2B9E-3D4A-4B5C-9E8F-0A1B2C3D4E5F&ad=Mac%20mini%20%26%20Ofis&pk=BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q&t=wMHCw8TFxsfIycrLzM3Ozw&h=192.168.1.20%3A47821,100.101.102.103%3A47821",
+    "urlAlanlar": {
+      "id": "6F1C2B9E-3D4A-4B5C-9E8F-0A1B2C3D4E5F",
+      "ad": "Mac mini & Ofis",
+      "pkB64url": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q",
+      "h": [
+        "192.168.1.20:47821",
+        "100.101.102.103:47821"
+      ]
+    },
+    "gecersizUrl": [
+      "nabiz://esles?v=2&id=x&ad=x&pk=BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q&t=wMHCw8TFxsfIycrLzM3Ozw&h=1.2.3.4:47821",
+      "nabiz://esles?v=1&id=x&ad=x&pk=BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q&t=AAAA&h=1.2.3.4:47821",
+      "nabiz://esles?v=1&id=x&ad=x&pk=BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q&t=wMHCw8TFxsfIycrLzM3Ozw&h=",
+      "https://example.com/esles?v=1"
+    ]
+  },
+  "sasV2": {
+    "_aciklama": "protokol bolum 25: taahhut = SHA-256(\"nabiz/sas/v2\" || telefonPub(65) || telefonNonce(16)); kdf vektorunun telefon degerleri",
+    "telefonPub": "041f140146bfb1b251f84f4ddbe0d4cdcfd77afd984a9520e35794021f8312bb9eec995a08b1fa7704df3dcc0b50a9665263fb7711f95f9f8a449c5096e47c892b",
+    "telefonNonce": "b0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+    "taahhut": "f3e666b15bd00c9b7aee1100c9d67ef06f2df1dc948546bfa2d9131680999e73"
+  },
+  "cihazSirasi": {
+    "_aciklama": "protokol bolum 26.2: cihazId'ler kucuk harfe cevrilip ASCII siralanir; kucuk olan dinler. kucukDinler = a'nin b'ye gore dinleyen taraf olup olmadigi. Ham (cevrilmemis) siralama farkli sonuc verecek vakalar bilerek var.",
+    "vakalar": [
+      { "a": "a1b2c3d4-e5f6-4789-abcd-0123456789ab", "b": "B7E4D1C2-0000-4000-8000-000000000001", "kucukDinler": true },
+      { "a": "B7E4D1C2-0000-4000-8000-000000000001", "b": "a1b2c3d4-e5f6-4789-abcd-0123456789ab", "kucukDinler": false },
+      { "a": "6F1C2B9E-3D4A-4B5C-9E8F-0A1B2C3D4E5F", "b": "6f1c2b9e-3d4a-4b5c-9e8f-0a1b2c3d4e60", "kucukDinler": true },
+      { "a": "ABCDEF00-0000-4000-8000-000000000000", "b": "abcdef00-0000-4000-8000-000000000000", "kucukDinler": false }
+    ]
+  },
+  "bilgisayarOdasi": {
+    "_aciklama": "protokol bolum 26.6: iki bilgisayarda kucuk id macPub yerinde. A = cihazA/pubA (kdf.macPub), B = cihazB/pubB (kdf.phonePub). Kucuk harfli B kucuk oldugundan info = pubB || pubA (ham siralamada A once gelirdi). secret = kdf.secret, salt = uzakOda.salt. odaId/hostToken bicimi 17.2 ile ayni.",
+    "cihazA": "B7E4D1C2-0000-4000-8000-000000000001",
+    "pubA": "04515c3d6eb9e396b904d3feca7f54fdcd0cc1e997bf375dca515ad0a6c3b4035f4536be3a50f318fbf9a5475902a221502bef0d57e08c53b2cc0a56f17d9f9354",
+    "cihazB": "a1b2c3d4-e5f6-4789-abcd-0123456789ab",
+    "pubB": "041f140146bfb1b251f84f4ddbe0d4cdcfd77afd984a9520e35794021f8312bb9eec995a08b1fa7704df3dcc0b50a9665263fb7711f95f9f8a449c5096e47c892b",
+    "info": "041f140146bfb1b251f84f4ddbe0d4cdcfd77afd984a9520e35794021f8312bb9eec995a08b1fa7704df3dcc0b50a9665263fb7711f95f9f8a449c5096e47c892b04515c3d6eb9e396b904d3feca7f54fdcd0cc1e997bf375dca515ad0a6c3b4035f4536be3a50f318fbf9a5475902a221502bef0d57e08c53b2cc0a56f17d9f9354",
+    "okm": "a97c74a58a4a9a3e981ba5ed3e6089f522126bcb24368f3477f636090a9c20fadf10a5dd1adb47d92539e0e3df3f3c35962643e878e92c64118a86cc1c9b7c66",
+    "odaId": "qXx0pYpKmj6YG6XtPmCJ9SIS",
+    "hostToken": "a8skNo80d_Y2CQqcIPrfEKXdGttH2SU54OPfPzw1liY"
   }
 }

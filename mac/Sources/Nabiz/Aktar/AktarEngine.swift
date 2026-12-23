@@ -18,6 +18,10 @@ struct AktarJob: Sendable {
     let destination: URL
     /// Alici: onceki baglantida tamamlanmis dosyalar (yeniden indirilmez).
     let completed: [Int: URL]
+    /// Alici: tamamlanan dosyanin yerlesecegi klasor (yedek: YYYY/MM). nil ise `destination`.
+    var hedefKlasor: (@Sendable (AktarDosya) -> URL)? = nil
+    /// Alici: atlanan `fid`ler (alicida zaten var); veri beklenmez, tamamlanmis sayilir.
+    var atlanan: Set<Int> = []
     let onEvent: @Sendable (AktarEngineEvent) -> Void
 }
 
@@ -39,26 +43,65 @@ enum AktarClosure: Sendable, Equatable {
 
 typealias AktarAuthorizer = @MainActor @Sendable (_ aid: String, _ host: String?, _ connection: AktarConnection) -> AktarJob?
 
-/// IPv6 kapsam kimligi ve IPv4-eslemeli onek atilir; iki baglantinin ayni cihazdan geldigini karsilastirmak icin.
-func aktarNormalizeHost(_ s: String) -> String {
-    var h = s
-    if let i = h.firstIndex(of: "%") { h = String(h[..<i]) }
-    if h.lowercased().hasPrefix("::ffff:") { h.removeFirst(7) }
-    return h.lowercased()
+// MARK: Tasima
+
+/// Veri baglantisinin altindaki tasima: TCP (NWConnection) ya da uzak oda sanal akisi (docs/protokol.md bolum 17).
+/// Iki taraf da bolum 2 cerceveli (4 bayt uzunluk onekli) bayt akisi sunar / bekler.
+protocol AktarTasima: AnyObject, Sendable {
+    /// Uzak adres (yoksa nil, ornegin uzak oda).
+    var host: String? { get }
+    /// `bitti`: tasima koptu / iptal edildi. Bagimsiz olarak `receive` baslatilabilir.
+    func baslat(queue: DispatchQueue, bitti: @escaping @Sendable () -> Void)
+    /// (veri, bitti, hata)
+    func al(_ tamam: @escaping @Sendable (Data?, Bool, Bool) -> Void)
+    func gonder(_ data: Data, tamam: (@Sendable (Bool) -> Void)?)
+    /// Kapat ve isleyicileri birak.
+    func iptal()
 }
 
-func aktarHost(of endpoint: NWEndpoint) -> String? {
-    guard case .hostPort(let host, _) = endpoint else { return nil }
-    return aktarNormalizeHost("\(host)")
+final class AktarTCPTasima: AktarTasima, @unchecked Sendable {
+    private let conn: NWConnection
+    /// Baglanti kapaninca bir kez (dinleyicinin eszamanli baglanti sayaci).
+    private let kapaninca = OSAllocatedUnfairLock<(@Sendable () -> Void)?>(initialState: nil)
+    init(_ conn: NWConnection, kapaninca: (@Sendable () -> Void)? = nil) {
+        self.conn = conn
+        self.kapaninca.withLock { $0 = kapaninca }
+    }
+    var host: String? { aktarHost(of: conn.endpoint) }
+    private func kapandi() { kapaninca.withLock { f in let g = f; f = nil; return g }?() }
+    func baslat(queue: DispatchQueue, bitti: @escaping @Sendable () -> Void) {
+        conn.stateUpdateHandler = { [weak self] state in
+            switch state {
+            case .failed, .cancelled: self?.kapandi(); bitti()
+            default: break
+            }
+        }
+        conn.start(queue: queue)
+    }
+    func al(_ tamam: @escaping @Sendable (Data?, Bool, Bool) -> Void) {
+        conn.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { data, _, complete, error in
+            tamam(data, complete, error != nil)
+        }
+    }
+    func gonder(_ data: Data, tamam: (@Sendable (Bool) -> Void)?) {
+        conn.send(content: data, completion: .contentProcessed { error in tamam?(error == nil) })
+    }
+    func iptal() { conn.stateUpdateHandler = nil; conn.cancel(); kapandi() }
 }
 
 // MARK: Dinleyici
 
 final class AktarListener: @unchecked Sendable {
     static let preferredPort: UInt16 = 47823
+    /// Eszamanli TCP veri baglantisi tavani (aktarim + kamera); asan baglanti hemen kapatilir.
+    static let maxConnections = 8
 
     private let queue = DispatchQueue(label: "nabiz.aktar", qos: .userInitiated)
     private let authorizer: AktarAuthorizer
+    /// Ilk kapi (ana is parcacigi): aktif oturum var ve adres oturumdaki telefonla ayni mi. Yetki (aid / kamera
+    /// oturumu + anahtar) ayrica ilk cercevede denetlenir.
+    private let gate: @MainActor @Sendable (_ host: String?) -> Bool
+    private var openCount = 0   // yalniz `queue`
     private let portBox = OSAllocatedUnfairLock<UInt16?>(initialState: nil)
     // Asagidakiler yalniz `queue` uzerinde okunur / yazilir.
     private var listener: NWListener?
@@ -68,7 +111,10 @@ final class AktarListener: @unchecked Sendable {
     /// Dinlenen port (hazir degilse nil); herhangi bir is parcacigindan okunabilir.
     var port: UInt16? { portBox.withLock { $0 } }
 
-    init(authorizer: @escaping AktarAuthorizer) { self.authorizer = authorizer }
+    init(authorizer: @escaping AktarAuthorizer, gate: @escaping @MainActor @Sendable (_ host: String?) -> Bool = { _ in true }) {
+        self.authorizer = authorizer
+        self.gate = gate
+    }
 
     func start() {
         queue.async {
@@ -135,8 +181,29 @@ final class AktarListener: @unchecked Sendable {
     }
 
     private func accept(_ conn: NWConnection) {
-        guard running else { conn.cancel(); return }
-        AktarConnection(conn: conn, queue: queue, authorizer: authorizer).start()
+        guard running, openCount < Self.maxConnections else { conn.cancel(); return }
+        openCount += 1
+        let q = queue
+        let tasima = AktarTCPTasima(conn) { [weak self] in q.async { self.map { $0.openCount = max(0, $0.openCount - 1) } } }
+        let host = tasima.host
+        let gate = gate
+        Task { @MainActor in
+            let ok = gate(host)
+            q.async {
+                guard ok, self.running else { tasima.iptal(); return }
+                AktarConnection(tasima: tasima, queue: q, authorizer: self.authorizer).start()
+            }
+        }
+    }
+
+    /// Uzak oda sanal akisi (ilk mesaj `aktar.baglan`): ayni baglanti mantigi, TCP yerine cerceve gonder / al.
+    /// Ana is parcacigindan cagrilir. `authorizer`: odanin esine bagli yetki.
+    func sanalKabul(_ akis: UzakAkis, authorizer: @escaping AktarAuthorizer) {
+        let t = AktarSanalTasima(akis: akis, queue: queue)   // isleyiciler hemen baglanir; ilk mesaj tamponlanir
+        queue.async {
+            guard self.running else { t.iptal(); return }
+            AktarConnection(tasima: t, queue: self.queue, authorizer: authorizer).start()
+        }
     }
 }
 
@@ -152,7 +219,7 @@ final class AktarConnection: @unchecked Sendable {
 
     private enum Phase { case awaitingConnect, awaitingAuth, active, closed }
 
-    private let conn: NWConnection
+    private let tasima: AktarTasima
     private let queue: DispatchQueue
     private let authorizer: AktarAuthorizer
 
@@ -165,6 +232,8 @@ final class AktarConnection: @unchecked Sendable {
     private var timeout: DispatchWorkItem?
     private var perFid: [Int: UInt64] = [:]
     private var lastReport = DispatchTime.now()
+    /// Ilk cerceve `kamera.baglan` ise tasima kamera akisina devredilir (docs/protokol.md bolum 22.1).
+    private var devralan: KameraAkis?
 
     // Alici
     private var offsets: [Int: UInt64] = [:]
@@ -180,20 +249,16 @@ final class AktarConnection: @unchecked Sendable {
     private var current: (fid: Int, reader: AktarDosyaOkuyucu)?
     private var inflight = 0
 
-    init(conn: NWConnection, queue: DispatchQueue, authorizer: @escaping AktarAuthorizer) {
-        self.conn = conn; self.queue = queue; self.authorizer = authorizer
+    init(tasima: AktarTasima, queue: DispatchQueue, authorizer: @escaping AktarAuthorizer) {
+        self.tasima = tasima; self.queue = queue; self.authorizer = authorizer
     }
 
     // MARK: Disaridan
 
     func start() {
-        conn.stateUpdateHandler = { [self] state in
-            switch state {
-            case .failed, .cancelled: ended(.dropped)
-            default: break
-            }
+        tasima.baslat(queue: queue) { [self] in
+            queue.async { if let d = self.devralan { d.tasimaKoptu() } else { self.ended(.dropped) } }
         }
-        conn.start(queue: queue)
         let t = DispatchWorkItem { [weak self] in
             guard let self, self.phase == .awaitingConnect || self.phase == .awaitingAuth else { return }
             self.ended(.normal)
@@ -219,18 +284,18 @@ final class AktarConnection: @unchecked Sendable {
     private func receive() {
         guard phase != .closed, !receiving else { return }
         receiving = true
-        conn.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { [self] data, _, complete, error in
+        tasima.al { [self] data, complete, error in
             receiving = false
             if let data, !data.isEmpty { ingest(data) }
             if phase == .closed { return }
-            if complete || error != nil { ended(allDoneReported ? .normal : .dropped); return }
+            if complete || error { ended(allDoneReported ? .normal : .dropped); return }
             if phase == .awaitingAuth { return }   // yetki gelince yeniden baslar
             receive()
         }
     }
 
     private func ingest(_ data: Data) {
-        do { pending += try buffer.append(data) } catch { ended(.failed("Çerçeve hatası")); return }
+        do { pending += try buffer.append(data) } catch { ended(.failed(String(localized: "Çerçeve hatası"))); return }
         drain()
     }
 
@@ -239,6 +304,15 @@ final class AktarConnection: @unchecked Sendable {
             switch phase {
             case .awaitingConnect:
                 let first = pending.removeFirst()
+                if let oturum = KameraFraming.baglanOturum(first) {
+                    timeout?.cancel()
+                    phase = .closed   // AktarConnection artik okumaz; tasima kamera akisinda
+                    let k = KameraAkis(tasima: tasima, queue: queue, buffer: buffer, pending: pending)
+                    pending = []
+                    devralan = k
+                    k.baslat(oturum: oturum)
+                    return
+                }
                 guard let aid = AktarBaglan.decode(frame: first) else { ended(.normal); return }
                 phase = .awaitingAuth
                 requestAuthorization(aid)
@@ -252,7 +326,7 @@ final class AktarConnection: @unchecked Sendable {
     }
 
     private func requestAuthorization(_ aid: String) {
-        let host = aktarHost(of: conn.endpoint)
+        let host = tasima.host
         let auth = authorizer
         Task { @MainActor [self] in
             let job = auth(aid, host, self)
@@ -268,7 +342,7 @@ final class AktarConnection: @unchecked Sendable {
             let keys = try AktarCrypto.deriveKeys(sessionKeyMaterial: job.keyMaterial, aid: job.aid)
             cipher = AktarCipher(role: job.role, keys: keys)
         } catch {
-            ended(.failed("Anahtar türetilemedi")); return
+            ended(.failed(String(localized: "Anahtar türetilemedi"))); return
         }
         self.job = job
         phase = .active
@@ -283,12 +357,12 @@ final class AktarConnection: @unchecked Sendable {
         guard cipher != nil else { throw AktarYazmaHatasi.kapali }
         let packet = try cipher!.seal(plain)
         let framed = try PeerFrame.encode(packet)
-        conn.send(content: framed, completion: .contentProcessed { error in completion?(error == nil) })
+        tasima.gonder(framed, tamam: completion)
     }
 
     private func sendControl(_ k: AktarKontrol) {
         do { try send(AktarFraming.encodeControl(try AktarKontrolCodec.encode(k))) }
-        catch { ended(.failed("Gönderilemedi")) }
+        catch { ended(.failed(String(localized: "Gönderilemedi"))) }
     }
 
     private func report(force: Bool) {
@@ -318,6 +392,11 @@ final class AktarConnection: @unchecked Sendable {
             done.insert(fid)
             offsets[fid] = UInt64(max(0, job.files[fid].boyut))   // gonderen yalniz dosya.son yollar
         }
+        for fid in job.atlanan where job.files.indices.contains(fid) {
+            done.insert(fid)
+            perFid[fid] = UInt64(max(0, job.files[fid].boyut))
+            offsets[fid] = nil
+        }
         for (fid, o) in offsets { perFid[fid] = o }
         report(force: true)
         sendControl(.devam(ofsetler: offsets))
@@ -336,7 +415,7 @@ final class AktarConnection: @unchecked Sendable {
     }
 
     private func receiveData(_ job: AktarJob, fid: Int, ofset: UInt64, bayt: Data) {
-        guard job.files.indices.contains(fid) else { ended(.failed("Geçersiz dosya numarası")); return }
+        guard job.files.indices.contains(fid) else { ended(.failed(String(localized: "Geçersiz dosya numarası"))); return }
         if done.contains(fid) || failed.contains(fid) { return }
         do {
             let w = try writer(job, fid)
@@ -353,7 +432,9 @@ final class AktarConnection: @unchecked Sendable {
         if done.contains(fid) || failed.contains(fid) { checkAllDone(); return }
         do {
             let w = try writer(job, fid)
-            switch try w.bitir(sha256: sha, hedefKlasor: job.destination) {
+            let hedef = job.hedefKlasor?(job.files[fid]) ?? job.destination
+            try? FileManager.default.createDirectory(at: hedef, withIntermediateDirectories: true)
+            switch try w.bitir(sha256: sha, hedefKlasor: hedef) {
             case .tamam(let url):
                 writers[fid] = nil
                 done.insert(fid)
@@ -402,7 +483,7 @@ final class AktarConnection: @unchecked Sendable {
                 if current == nil {
                     guard !todo.isEmpty else { return }
                     let next = todo.removeFirst()
-                    guard let url = job.sources[next.fid] else { throw AktarOkumaHatasi.acilamadi("Kaynak dosya yok") }
+                    guard let url = job.sources[next.fid] else { throw AktarOkumaHatasi.acilamadi(String(localized: "Kaynak dosya yok")) }
                     let r = try AktarDosyaOkuyucu(url: url, beklenenBoyut: job.files[next.fid].boyut)
                     try r.basla(ofset: next.ofset)
                     current = (next.fid, r)
@@ -445,13 +526,13 @@ final class AktarConnection: @unchecked Sendable {
         guard let job else { return }
         let plain: Data
         do {
-            guard let p = try cipher?.open(packet) else { ended(.failed("Şifre çözülemedi")); return }
+            guard let p = try cipher?.open(packet) else { ended(.failed(String(localized: "Şifre çözülemedi"))); return }
             plain = p
         } catch {
-            ended(.failed("Şifre doğrulanamadı")); return
+            ended(.failed(String(localized: "Şifre doğrulanamadı"))); return
         }
         let frame: AktarFrame
-        do { frame = try AktarFraming.decode(plain) } catch { ended(.failed("Çerçeve çözülemedi")); return }
+        do { frame = try AktarFraming.decode(plain) } catch { ended(.failed(String(localized: "Çerçeve çözülemedi"))); return }
         switch frame {
         case .veri(let fid, let ofset, let bayt):
             if job.role == .alici { receiveData(job, fid: fid, ofset: ofset, bayt: bayt) }
@@ -485,8 +566,7 @@ final class AktarConnection: @unchecked Sendable {
         writers = [:]
         current?.reader.kapat(); current = nil
         pending = []
-        conn.stateUpdateHandler = nil
-        conn.cancel()
+        tasima.iptal()
         job?.onEvent(.closed(closure))
     }
 
@@ -494,19 +574,19 @@ final class AktarConnection: @unchecked Sendable {
         switch error {
         case let e as AktarYazmaHatasi:
             switch e {
-            case .ofsetUyusmuyor: return "Veri sırası bozuldu"
-            case .tasma: return "Beklenenden fazla veri geldi"
-            case .kapali: return "Dosya kapalı"
-            case .io(let m): return "Dosya yazılamadı: \(m)"
+            case .ofsetUyusmuyor: return String(localized: "Veri sırası bozuldu")
+            case .tasma: return String(localized: "Beklenenden fazla veri geldi")
+            case .kapali: return String(localized: "Dosya kapalı")
+            case .io(let m): return String(localized: "Dosya yazılamadı: \(m)")
             }
         case let e as AktarOkumaHatasi:
             switch e {
-            case .degisti: return "Dosya gönderilirken değişti"
-            case .acilamadi(let m): return "Dosya okunamadı: \(m)"
-            case .ofsetGecersiz: return "Geçersiz konum"
+            case .degisti: return String(localized: "Dosya gönderilirken değişti")
+            case .acilamadi(let m): return String(localized: "Dosya okunamadı: \(m)")
+            case .ofsetGecersiz: return String(localized: "Geçersiz konum")
             }
         default:
-            return "Aktarım hatası"
+            return String(localized: "Aktarım hatası")
         }
     }
 }

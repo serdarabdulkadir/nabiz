@@ -3,10 +3,10 @@ import Foundation
 
 public struct MacExtras: Sendable, Equatable {
     public var processes: [ProcessUsage] = []
-    /// C; okunamazsa nil.
-    public var temperature: Double?
-    /// rpm; fansiz Mac'te bos.
-    public var fans: [Int] = []
+    /// Sicaklik, fan, guc ayrintisi; okunamayan alan nil / bos.
+    public var sensors = SensorReadings()
+    public var temperature: Double? { sensors.cpuC }
+    public var fans: [Int] { sensors.fans }
     public init() {}
 }
 
@@ -18,8 +18,7 @@ public actor ExtrasSampler {
         var e = MacExtras()
         if processes { e.processes = await processSampler.sample(limit: 5) }
         if sensors {
-            e.temperature = ThermalSampler.cpuTemperature()
-            e.fans = ThermalSampler.fanSpeeds()
+            e.sensors = SensorSampler.read()
         }
         return e
     }

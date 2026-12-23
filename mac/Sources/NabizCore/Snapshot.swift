@@ -59,9 +59,13 @@ public struct Snapshot: Codable, Sendable, Equatable {
     public var uptime: Int?
     /// "normal" | "warn" | "critical"; yalniz Android yazar.
     public var thermal: String?
+    /// Sicaklik / fan / guc; yalniz Mac yazar, okunamayan alan yazilmaz.
+    public var sensor: SensorStats?
     public init(ts: Int, cpu: CPUStats? = nil, mem: MemStats? = nil, disk: DiskStats? = nil,
-                battery: BatteryStats? = nil, net: NetStats? = nil, gpu: Int? = nil, uptime: Int? = nil, thermal: String? = nil) {
+                battery: BatteryStats? = nil, net: NetStats? = nil, gpu: Int? = nil, uptime: Int? = nil, thermal: String? = nil,
+                sensor: SensorStats? = nil) {
         self.ts = ts; self.cpu = cpu; self.mem = mem; self.disk = disk
         self.battery = battery; self.net = net; self.gpu = gpu; self.uptime = uptime; self.thermal = thermal
+        self.sensor = sensor
     }
 }
