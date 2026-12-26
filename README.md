@@ -41,7 +41,7 @@ For automatic updates, add `https://github.com/serdarabdulkadir/nabiz` to [Obtai
 
 **Windows** (10 and 11, 64-bit) *(beta)* — download [**`Nabiz-windows.exe`**](https://github.com/serdarabdulkadir/nabiz/releases/latest/download/Nabiz-windows.exe) and open it. No administrator rights needed.
 The installer is not code-signed yet, so SmartScreen may warn: choose *More info → Run anyway*. When Windows Firewall asks, allow **private networks**, or the phone cannot find the PC.
-The first Windows version shows device status and shares files, clipboard and links with the phone. Calls, notifications, remote control and the remote room are not there yet.
+The interface is in Turkish for now. The first Windows version shows device status and shares files, clipboard and links with the phone. Calls, notifications, remote control and the remote room are not there yet.
 
 **iPhone / iPad** — there is no app yet, and nothing to install: on the Mac open Panel → *Aktar* → *Tarayıcıdan bağlan*, scan the QR code with the iPhone camera and send files from Safari.
 
