@@ -220,7 +220,7 @@ h2.disp span{color:var(--ink3)}
 .priv-cta{margin-top:40px}
 
 /* install */
-.inst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,24px);margin-top:clamp(48px,6vw,80px)}
+.inst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2vw,24px);margin-top:clamp(48px,6vw,80px)}
 .ic-card{display:flex;flex-direction:column;align-items:flex-start;padding:28px;border-radius:24px;background:var(--card);min-width:0}
 .ic-card h3{font-size:clamp(30px,3vw,40px);font-weight:800;font-variation-settings:"wdth" 110;letter-spacing:-.03em;line-height:1;margin:0}
 .ic-card .rq{margin:8px 0 22px;color:var(--ink2);font-size:15px}
@@ -512,7 +512,7 @@ html.js .dst span{animation:df 7s infinite}
    <a class="pill" href="https://github.com/serdarabdulkadir/nabiz/releases/latest/download/Nabiz-mac.zip" data-t="Mac için indir">Download for Mac</a>
    <a class="pill ln" href="https://github.com/serdarabdulkadir/nabiz/releases/latest/download/Nabiz.apk" data-t="Android için indir">Download for Android</a>
   </div>
-  <p class="req" data-t="Ücretsiz ve açık kaynak. macOS 14 ve üstü, Android 8 ve üstü. Windows ve Linux yakında.">Free and open source. Runs on macOS 14 or later, Android 8 or later. Windows and Linux coming soon.</p>
+  <p class="req" data-t="Ücretsiz ve açık kaynak. macOS 14 ve üstü, Android 8 ve üstü, Windows 10 ve 11 (deneme sürümü).">Free and open source. Runs on macOS 14 or later, Android 8 or later, Windows 10 and 11 (beta).</p>
  </div>
  <div class="showcase">
   <div class="zoom" id="zoom">
@@ -767,10 +767,17 @@ html.js .dst span{animation:df 7s infinite}
     <p data-t="Otomatik güncelleme için bu depoyu Obtainium'a ekle:">For automatic updates, add this repository to Obtainium:</p>
     <div class="cmd"><code id="c-obt">https://github.com/serdarabdulkadir/nabiz</code><button class="cp" type="button" data-copy="c-obt" data-t="Kopyala">Copy</button></div>
    </div>
-   <div class="ic-card soon rv">
-    <h3>Windows &amp; Linux</h3>
-    <p class="rq" data-t="Yakında">Coming soon</p>
-    <p data-t="Yerel uygulamalar yapım aşamasında. O zamana kadar her tarayıcıdan QR kodla dosya gönderebilirsin.">Native apps are in progress. Until then, any browser can send files with a QR code.</p>
+   <div class="ic-card rv">
+    <h3>Windows</h3>
+    <p class="rq" data-t="Windows 10 ve 11, 64 bit &middot; Deneme sürümü">Windows 10 and 11, 64-bit &middot; Beta</p>
+    <a class="pill" href="https://github.com/serdarabdulkadir/nabiz/releases/latest/download/Nabiz-windows.exe" data-t="Windows için indir">Download for Windows</a>
+    <p data-t="Henüz imzalı değil: SmartScreen uyarırsa Ek bilgi &gt; Yine de çalıştır de. Güvenlik duvarı sorarsa özel ağlara izin ver.">Not code-signed yet: if SmartScreen warns, choose More info &gt; Run anyway. If the firewall asks, allow private networks.</p>
+    <p data-t="Durum, dosya, pano ve bağlantı paylaşımı var. Arama, bildirim ve kumanda sonra gelecek.">Status, files, clipboard and links work today. Calls, notifications and remote control come later.</p>
+   </div>
+   <div class="ic-card rv">
+    <h3>iPhone</h3>
+    <p class="rq" data-t="Uygulama gerekmez &middot; Mac ile">No app needed &middot; with a Mac</p>
+    <p data-t="Mac'te Aktar &gt; Tarayıcıdan bağlan'a bas, çıkan QR kodu iPhone kamerasıyla okut ve dosyayı Safari'den gönder.">On the Mac, open Aktar &gt; Tarayıcıdan bağlan, scan the QR code with the iPhone camera and send files from Safari.</p>
    </div>
   </div>
   <p class="after rv" data-t="Nabız'ı iki cihazda da aynı Wi&#8209;Fi'da aç ve iki ekranda görünen 6 haneli kodu onayla.">Open Nabız on both devices on the same Wi&#8209;Fi and confirm the 6&#8209;digit code on both screens.</p>
@@ -787,7 +794,7 @@ html.js .dst span{animation:df 7s infinite}
    <details><summary data-t="Mac ile telefon aynı Wi‑Fi'da olmalı mı?">Do my Mac and phone need the same Wi&#8209;Fi?</summary><p data-t="İlk eşleşme için evet. Sonrasında uzak oda, şifreli bir röle üzerinden iki cihazı her ağda bağlar; Ayarlar'dan kapatabilirsin. Quick Share ve LocalSend aynı Wi&#8209;Fi ister.">For the first pairing, yes. After that, the remote room connects them over any network through an encrypted relay, and you can turn it off in Settings. Quick Share and LocalSend need the same Wi&#8209;Fi.</p></details>
    <details><summary data-t="Güvenli mi?">Is it secure?</summary><p data-t="Cihazlar altı haneli kodla eşleşir ve her şey aralarında AES&#8209;256&#8209;GCM ile şifrelenir. Röle içerik saklamaz. Bildirim ve arama erişimi gibi hassas izinler varsayılan olarak kapalıdır. Kodun tamamı GitHub'da.">Devices pair with a six&#8209;digit code and everything between them is encrypted with AES&#8209;256&#8209;GCM. The relay stores nothing. Sensitive permissions such as notification and call access are off by default. All of the code is on GitHub.</p></details>
    <details><summary data-t="Quick Share nedir?">What is Quick Share?</summary><p data-t="Android'in yakındaki cihazlarla paylaşma özelliği. Mac'teki Nabız bununla gelenleri alabilir; böylece Nabız'ı olmayan bir telefon da dosya, metin ve bağlantı gönderebilir. Yalnız alma, aynı Wi&#8209;Fi'da.">Android's built-in way to share with nearby devices. Nabız on the Mac can receive from it, so a phone without Nabız can still send files, text and links. Receive only, on the same Wi&#8209;Fi.</p></details>
-   <details><summary data-t="Windows ne zaman geliyor?">When is Windows coming?</summary><p data-t="Windows ve Linux uygulamaları yapım aşamasında; henüz bir tarih yok. Sürümleri GitHub'dan takip edebilirsin.">Native Windows and Linux apps are in progress, with no date yet. Follow the releases on GitHub.</p></details>
+   <details><summary data-t="Windows sürümü neler yapar?">What does the Windows version do?</summary><p data-t="İlk deneme sürümü bilgisayarın durumunu gösterir, Android telefonla dosya, pano ve bağlantı paylaşır. Arama, bildirim, kumanda ve uzak oda henüz yok. Linux için hazır paket yok.">The first beta shows the PC's status and shares files, clipboard and links with an Android phone. Calls, notifications, remote control and the remote room are not there yet. There is no ready-made Linux package.</p></details>
   </div>
  </div>
 </section>

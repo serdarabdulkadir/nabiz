@@ -39,6 +39,12 @@ The script verifies the release `Nabiz-mac.zip.sha256` and the code signature (`
 **Android** (8+) — download **`Nabiz.apk`** from the [latest release](https://github.com/serdarabdulkadir/nabiz/releases/latest) and open it on your phone.
 For automatic updates, add `https://github.com/serdarabdulkadir/nabiz` to [Obtainium](https://obtainium.imranr.dev).
 
+**Windows** (10 and 11, 64-bit) *(beta)* — download [**`Nabiz-windows.exe`**](https://github.com/serdarabdulkadir/nabiz/releases/latest/download/Nabiz-windows.exe) and open it. No administrator rights needed.
+The installer is not code-signed yet, so SmartScreen may warn: choose *More info → Run anyway*. When Windows Firewall asks, allow **private networks**, or the phone cannot find the PC.
+The interface is in Turkish for now. The first Windows version shows device status and shares files, clipboard and links with the phone. Calls, notifications, remote control and the remote room are not there yet.
+
+**iPhone / iPad** — there is no app yet, and nothing to install: on the Mac open Panel → *Aktar* → *Tarayıcıdan bağlan*, scan the QR code with the iPhone camera and send files from Safari.
+
 **Homebrew** (once the tap repo exists; see `dist/homebrew/README.md`): `brew install --cask serdarabdulkadir/nabiz/nabiz`
 
 Open Nabız on both devices on the same Wi‑Fi and confirm the 6‑digit code. Full walkthrough: [Setup, step by step](#setup-step-by-step).
@@ -69,7 +75,8 @@ Honest numbers only: anything that can't be read is shown as `--`. Android 8+ do
 |---|---|
 | macOS 14+ (Apple Silicon & Intel) | ✅ Menu bar app |
 | Android 8+ (Live Update on Android 16+) | ✅ App + live notification |
-| iOS | 🗺️ Planned — see [Roadmap](#roadmap) |
+| Windows 10 / 11 (64-bit) | 🧪 Beta: status, files, clipboard, links |
+| iOS | 🌐 File transfer from Safari with a Mac; app planned — see [Roadmap](#roadmap) |
 
 ### Setup, step by step
 
@@ -216,7 +223,7 @@ assets/     logo sources, screenshots
 ### Roadmap
 
 - **iOS companion** — a SwiftUI app sharing `NabizCore` that shows the Mac (with a Live Activity). iOS doesn't allow an always‑on background connection, so it needs its own design.
-- Windows / Linux apps, F-Droid build without Google services (`dist/fdroid/NOTLAR.md`), Homebrew tap (`dist/homebrew/`).
+- Windows: calls, notifications, remote control, code signing; Linux packages; F-Droid build without Google services (`dist/fdroid/NOTLAR.md`), Homebrew tap (`dist/homebrew/`).
 - Notarized macOS builds (needs a Developer ID certificate).
 
 ### Contributing
@@ -269,6 +276,16 @@ Uydurma değer yoktur: okunamayan her şey `--` görünür. Android 8 ve sonras�
 3. macOS **Yerel Ağ** ve **Bildirimler** izni sorduğunda izin ver.
 
 > Uygulama notarize edilmediği için komut indirme karantinasını kaldırır. Elle kurmak istersen [Releases](https://github.com/serdarabdulkadir/nabiz/releases/latest) sayfasından zip'i indir, uygulamayı Uygulamalar klasörüne taşı ve ilk açılışta sağ tık → *Aç* de.
+
+**Windows bilgisayar (10 ve 11, 64 bit, deneme sürümü)**
+
+1. [`Nabiz-windows.exe`](https://github.com/serdarabdulkadir/nabiz/releases/latest/download/Nabiz-windows.exe) dosyasını indirip aç. Yönetici izni istemez.
+2. Dosya henüz imzalı olmadığı için SmartScreen uyarabilir: *Ek bilgi → Yine de çalıştır*.
+3. Windows Güvenlik Duvarı sorarsa **özel ağlara** izin ver; yoksa telefon bilgisayarı bulamaz.
+
+İlk Windows sürümü cihaz durumunu gösterir; telefonla dosya, pano ve bağlantı paylaşır. Arama, bildirim, kumanda ve uzak oda henüz yok.
+
+**iPhone / iPad:** Henüz uygulaması yok, kurulacak bir şey de yok. Mac'te Panel → **Aktar** → **Tarayıcıdan bağlan**'a bas, QR kodu iPhone kamerasıyla okut, dosyayı Safari'den gönder.
 
 **2. Telefon**
 

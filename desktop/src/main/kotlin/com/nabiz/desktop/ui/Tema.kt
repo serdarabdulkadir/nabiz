@@ -11,6 +11,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.sp
@@ -46,8 +47,8 @@ val LocalRenk = staticCompositionLocalOf { Koyu }
 val Manrope: FontFamily by lazy {
     try {
         FontFamily(
-            Font("manrope.ttf", FontWeight.Normal), Font("manrope.ttf", FontWeight.Medium),
-            Font("manrope.ttf", FontWeight.SemiBold), Font("manrope.ttf", FontWeight.Bold),
+            manrope(FontWeight.Normal), manrope(FontWeight.Medium),
+            manrope(FontWeight.SemiBold), manrope(FontWeight.Bold),
         )
     } catch (_: Throwable) { FontFamily.SansSerif }
 }
@@ -70,3 +71,8 @@ fun NabizTema(tema: String, content: @Composable () -> Unit) {
         MaterialTheme(colorScheme = scheme, typography = typo, content = content)
     }
 }
+
+/** Manrope degisken yazi tipi: agirlik acikca verilmezse masaustunde en ince hali cizilir. */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun manrope(w: FontWeight) =
+    Font("manrope.ttf", w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))

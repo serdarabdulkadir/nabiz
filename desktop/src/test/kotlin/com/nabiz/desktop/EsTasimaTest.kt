@@ -47,7 +47,8 @@ class EsTasimaTest {
         assertNull(es.cihazId)
         assertEquals(listeFile.readText(), yedekFile.readText())
         assertTrue(pinFile.isFile)
-        for (f in listOf(pinFile, listeFile, yedekFile)) {
+        // POSIX izni yalniz Mac / Linux dosya sisteminde var; Windows'ta dosya %APPDATA% altinda kullanici profilinin izinlerini alir.
+        if ("posix" in dir.toPath().fileSystem.supportedFileAttributeViews()) for (f in listOf(pinFile, listeFile, yedekFile)) {
             assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(f.toPath())))
         }
     }

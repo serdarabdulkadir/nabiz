@@ -16,6 +16,7 @@ import com.nabiz.android.peer.EsId
 import com.nabiz.android.peer.PeerMessage
 import com.nabiz.desktop.ui.AnaEkran
 import com.nabiz.desktop.ui.NabizTema
+import kotlinx.coroutines.delay
 import java.awt.FileDialog
 import java.awt.datatransfer.DataFlavor
 import java.awt.dnd.DnDConstants
@@ -61,6 +62,9 @@ class NabizUygulama {
 }
 
 fun main() {
+    // Simgeye ikinci kez basilinca yeni kopya acilmaz; calisan kopya penceresini gosterir.
+    val tek = TekKopya(Platform.dataDir)
+    if (!tek.al()) { tek.goster(); return }
     val app = NabizUygulama()
     app.start()
     application {
@@ -68,6 +72,7 @@ fun main() {
         val ayar by app.ayarlar.state.collectAsState()
         val icon = painterResource("icon_32x32.png")
         LaunchedEffect(acik) { app.sunucu.setPanelOpen(acik) }
+        LaunchedEffect(Unit) { while (true) { delay(700); if (tek.istekVar()) acik = true } }
         Tray(
             icon = icon,
             tooltip = Metin.UYGULAMA,

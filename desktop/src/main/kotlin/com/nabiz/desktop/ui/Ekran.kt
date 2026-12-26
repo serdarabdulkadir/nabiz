@@ -132,8 +132,13 @@ fun HapSecici(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     }
 }
 
+/** 0 iyi, 1 uyari, 2 kritik. Pilde tersine isler: azaldikca kotulesir. */
+internal fun yukSeviyesi(oran: Float, azKotu: Boolean = false): Int =
+    if (azKotu) when { oran <= 0.1f -> 2; oran <= 0.2f -> 1; else -> 0 }
+    else when { oran >= 0.9f -> 2; oran >= 0.75f -> 1; else -> 0 }
+
 @Composable
-fun Karo(baslik: String, deger: String, alt: String? = null, oran: Float? = null, modifier: Modifier = Modifier) {
+fun Karo(baslik: String, deger: String, alt: String? = null, oran: Float? = null, modifier: Modifier = Modifier, azKotu: Boolean = false) {
     val r = LocalRenk.current
     Column(modifier.clip(Yuvarlak).background(r.cam).border(1.dp, r.kenar, Yuvarlak).padding(14.dp)) {
         Text(baslik, style = MaterialTheme.typography.bodySmall)
@@ -143,7 +148,7 @@ fun Karo(baslik: String, deger: String, alt: String? = null, oran: Float? = null
             Spacer(Modifier.height(8.dp))
             LinearProgressIndicator(
                 progress = { oran.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                color = when { oran >= 0.9f -> r.cr; oran >= 0.75f -> r.wa; else -> r.acc }, trackColor = r.track,
+                color = when (yukSeviyesi(oran, azKotu)) { 2 -> r.cr; 1 -> r.wa; else -> r.acc }, trackColor = r.track,
             )
         }
         if (alt != null) { Spacer(Modifier.height(6.dp)); Text(alt, style = MaterialTheme.typography.bodySmall) }
@@ -169,7 +174,7 @@ fun SnapshotKarolari(s: Snapshot?, kendi: Boolean, ust: (@Composable () -> Unit)
             Karo(
                 Metin.PIL, b?.let { "%${it.level}" } ?: Metin.YOK,
                 b?.let { listOfNotNull(if (it.charging) Metin.SARJ else Metin.PILDE, it.minutes?.let { m -> Bicim.sure(m * 60L) }, it.temp?.let { t -> "%.1f °C".format(t) }).joinToString(" · ") },
-                b?.level?.div(100f), Modifier.weight(1f),
+                b?.level?.div(100f), Modifier.weight(1f), azKotu = true,
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
