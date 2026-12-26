@@ -73,13 +73,16 @@ compose.desktop {
                 else -> targetFormats(TargetFormat.Dmg) // Mac'te yalniz gelistirme; Nabiz Mac uygulamasi mac/ altinda.
             }
             packageName = "Nabiz"
-            packageVersion = "1.0.0" // MSI ve DMG surumu MAJOR > 0 ister; uygulama ici surum 0.1.0
+            // DMG surumu MAJOR > 0 ister (Mac'te yalniz gelistirme); digerleri gercek surumu tasir ki sonraki MSI ustune kurulabilsin.
+            packageVersion = if (os.contains("mac")) "1.0.0" else project.version.toString()
             description = "Nabiz: bilgisayar ve telefon durumu"
             vendor = "Nabiz"
             modules("java.naming", "jdk.crypto.ec", "java.management")
             windows {
+                iconFile.set(project.file("nabiz.ico"))
                 menuGroup = "Nabiz"
-                perUserInstall = true
+                shortcut = true
+                perUserInstall = true // Yonetici izni istemez.
                 upgradeUuid = "6a0f3c8e-2b51-4d1e-9a77-5f0c1d2e8b40"
             }
             linux {

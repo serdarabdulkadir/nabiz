@@ -1,0 +1,79 @@
+name: Windows paketi
+
+# Nabiz.exe ve Nabiz.msi uretir, temiz Windows'ta kurup acar (pencere + dinleyen port), sonra kaldirir.
+# Yayina ekleme elle yapilir: bu is yalniz artifact birakir.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["yayin/windows*"]
+
+permissions:
+  contents: read
+
+jobs:
+  paket:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test
+        working-directory: desktop
+        run: ./gradlew.bat test --no-daemon
+      - name: Paketle
+        working-directory: desktop
+        run: ./gradlew.bat packageExe packageMsi --no-daemon
+      - name: Topla
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory cikti | Out-Null
+          Copy-Item (Get-ChildItem desktop/build/compose/binaries/main/exe/*.exe).FullName cikti/Nabiz-windows.exe
+          Copy-Item (Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi).FullName cikti/Nabiz-windows.msi
+          foreach ($f in "Nabiz-windows.exe","Nabiz-windows.msi") {
+            $h = (Get-FileHash "cikti/$f" -Algorithm SHA256).Hash.ToLower()
+            [IO.File]::WriteAllText("$PWD/cikti/$f.sha256", "$h  $f`n")
+          }
+          Get-ChildItem cikti
+      - name: Kur, ac, bak, kaldir
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory kanit | Out-Null
+          $p = Start-Process "$PWD/cikti/Nabiz-windows.exe" -ArgumentList "/quiet" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "kurulum cikis $($p.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA","$env:ProgramFiles" -Recurse -Filter Nabiz.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw "Nabiz.exe kurulmadi" }
+          Write-Host "Kuruldu: $($exe.FullName)"
+          Start-Process $exe.FullName
+          Start-Sleep 30
+          $all = Get-Process Nabiz -ErrorAction SilentlyContinue
+          if (-not $all) { throw "uygulama acilip kapandi" }
+          $all | Format-Table Id, MainWindowTitle, Responding, WorkingSet64
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+          $bmp.Save("$PWD/kanit/ekran.png")
+          if (-not ($all | Where-Object { $_.MainWindowTitle })) { throw "pencere yok" }
+          $port = Get-NetTCPConnection -State Listen | Where-Object { $all.Id -contains $_.OwningProcess }
+          if (-not $port) { throw "dinleyen port yok" }
+          $port | Format-Table LocalAddress, LocalPort
+          $n = @($all).Count
+          Start-Process $exe.FullName
+          Start-Sleep 12
+          $n2 = @(Get-Process Nabiz).Count
+          if ($n2 -ne $n) { throw "ikinci kopya acildi: $n -> $n2" }
+          Get-Process Nabiz | Stop-Process -Force
+          Start-Sleep 2
+          $k = Start-Process msiexec -ArgumentList "/x `"$PWD\cikti\Nabiz-windows.msi`" /qn" -Wait -PassThru
+          Write-Host "kaldirma cikis $($k.ExitCode)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nabiz-windows
+          path: |
+            cikti/
+            kanit/

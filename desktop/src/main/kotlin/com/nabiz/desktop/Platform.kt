@@ -19,7 +19,7 @@ object Platform {
         else -> "linux" // Gelistirme Mac'inde calistirma: Mac uygulamasi mac/ altinda; burada masaustu davranisi.
     }
 
-    const val APP_VERSION = "0.1.0"
+    const val APP_VERSION = "0.19.0" // scripts/surum-esitle.sh yazar
 
     /** Kullanici veri klasoru: Windows %APPDATA%\Nabiz, Linux $XDG_CONFIG_HOME/nabiz (yoksa ~/.config/nabiz). */
     val dataDir: File by lazy {
