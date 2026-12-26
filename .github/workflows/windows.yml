@@ -68,8 +68,13 @@ jobs:
           if ($n2 -ne $n) { throw "ikinci kopya acildi: $n -> $n2" }
           Get-Process Nabiz | Stop-Process -Force
           Start-Sleep 2
-          $k = Start-Process msiexec -ArgumentList "/x `"$PWD\cikti\Nabiz-windows.msi`" /qn" -Wait -PassThru
-          Write-Host "kaldirma cikis $($k.ExitCode)"
+          # exe ile msi ayri urun kodu tasir; kaldirma Ayarlar'daki gibi kayittaki urunle denenir.
+          $u = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*","HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq "Nabiz" } | Select-Object -First 1
+          if (-not $u) { throw "kaldirma kaydi yok" }
+          $k = Start-Process msiexec -ArgumentList "/x $($u.PSChildName) /qn" -Wait -PassThru
+          if ($k.ExitCode -ne 0) { throw "kaldirma cikis $($k.ExitCode)" }
+          if (Test-Path $exe.FullName) { throw "kaldirildi ama dosya duruyor" }
+          Write-Host "kaldirma tamam"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
